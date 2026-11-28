@@ -4,6 +4,7 @@ import type { Base } from '../db/connexion.ts';
 import { creerInactivite } from '../modules/inactivity/inactivite.ts';
 import { creerEncaisseurSimple } from '../modules/income/revenus.ts';
 import { creerCalculClassement } from '../modules/leaderboard/classement.ts';
+import { creerRappelsMail, type OptionsRappels } from '../modules/mails/rappels.ts';
 import { creerIssuesOpa } from '../modules/takeovers/issues.ts';
 
 // Tâches planifiées (docs/02, 2.6), dans le même processus que l'API. Chaque tâche appelle la même
@@ -20,11 +21,23 @@ export interface Tache {
   executer: (maintenant: number) => Record<string, unknown>;
 }
 
-export function creerTaches(db: Base): Tache[] {
+/** `mails` absent (pas de clé Brevo ou pas de secret) : aucune tâche d'envoi. */
+export function creerTaches(db: Base, mails?: OptionsRappels): Tache[] {
   const { resoudreEchues } = creerIssuesOpa(db, creerEncaisseurSimple(db));
   const { avertir, libererAbsents } = creerInactivite(db);
   const recalculerClassement = creerCalculClassement(db);
+  const rappels = mails ? creerRappelsMail(db, mails) : null;
   return [
+    // Les envois partent après la tâche ; leur statut (`sent`, `error`) s'écrit dans `email_log` à la réponse.
+    ...(rappels
+      ? [
+          {
+            nom: 'send-mails',
+            toutesLes: 300,
+            executer: (maintenant: number) => ({ queued: rappels.lancer(maintenant).prepares }),
+          },
+        ]
+      : []),
     { nom: 'resolve-takeovers', toutesLes: 60, executer: (maintenant) => ({ resolved: resoudreEchues(maintenant) }) },
     // Toutes les heures plutôt qu'à heure fixe : chaque passage ne traite que ceux qui ont passé le cap.
     { nom: 'warn-inactive', toutesLes: 3_600, executer: (maintenant) => ({ warned: avertir(maintenant) }) },

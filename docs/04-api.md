@@ -129,6 +129,15 @@ Contrat : `shared/src/api/quetes.ts`, `projets.ts`, `tutoriel.ts`, `classement.t
 
 Le flux relit la table `notifications` : tant qu'un joueur écoute, un passage chaque seconde termine ce qui est dû pour ceux qui regardent (OPA échues, chantiers finis : à la seconde près, sans attendre une action), puis envoie les messages écrits depuis le passage d'avant, quelle que soit la route ou la tâche qui les a écrits. Rien d'une transaction annulée n'est envoyé. Un commentaire `: ping` toutes les 25 s garde la connexion ouverte ; `retry: 5000` : le navigateur se reconnecte seul au bout de 5 s. 5 onglets par joueur au plus (le plus ancien est fermé). Pas de rattrapage à la reconnexion : le front relit `/me` et `/me/notifications` à chaque ouverture du flux. Un seul serveur pour l'instant (les abonnés sont en mémoire). Code : `backend/src/modules/notifications/direct.ts` et `routes.ts`
 
+### Mails de rappel (migration 019)
+
+Tâche `send-mails` (toutes les 5 min, seulement si `BREVO_API_KEY` et `IP_SALT` sont remplis) : un mail par Brevo à J+7 sans venir (« les habitants de … ont besoin de toi », joueurs qui ont une commune), pour chaque `inactivity_warning` (J+11) et pour chaque `takeover_received` si le joueur n'est pas venu depuis 1 h. Notifications de moins de 24 h seulement ; jamais deux fois le même mail (`email_log`) ; rien aux joueurs désinscrits. Code : `backend/src/modules/mails/`.
+
+| Méthode | Route | | Corps → Réponse |
+|---|---|---|---|
+| GET | `/mails/stop?u=<id>&t=<jeton>` | — | Page HTML avec un bouton « Ne plus recevoir ces mails » (ouvrir le lien ne suffit pas : un robot de messagerie ne désinscrit personne). Jeton faux → 400 |
+| POST | `/mails/stop?u=<id>&t=<jeton>` | — | Désinscrit (`users.email_opt_out = 1`) → page HTML. Accepté sans `Origin` : la messagerie l'envoie en un clic (`List-Unsubscribe-Post`). Jeton = HMAC-SHA256 de `IP_SALT` |
+
 ### Boutique (V2, renvoie `FEATURE_DISABLED` tant que `FEATURE_SHOP=false`)
 
 | Méthode | Route | | |

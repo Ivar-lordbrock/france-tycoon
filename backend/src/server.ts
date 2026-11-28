@@ -3,7 +3,8 @@ import { construireApp } from './app.ts';
 import { chargerFichierEnv, lireConfig } from './config.ts';
 import { fermerBase, ouvrirBase } from './db/connexion.ts';
 import { appliquerMigrations } from './db/migrations.ts';
-import { demarrerTaches } from './jobs/taches.ts';
+import { creerTaches, demarrerTaches } from './jobs/taches.ts';
+import { creerEnvoyeurBrevo } from './modules/mails/envoi.ts';
 
 chargerFichierEnv();
 const config = lireConfig();
@@ -30,6 +31,7 @@ const app = construireApp({
   },
   securite: { origine: config.APP_ORIGIN },
   adminEmails: config.ADMIN_EMAILS,
+  secretMails: config.IP_SALT,
 });
 if (config.ADMIN_EMAILS.length === 0) app.log.warn('ADMIN_EMAILS vide : aucun admin d’office pour /admin');
 if (config.AUTH_DEV && !enProduction) {
@@ -41,7 +43,18 @@ const { appliquees } = appliquerMigrations(db);
 if (appliquees.length > 0) app.log.info({ appliquees }, 'migrations appliquées');
 
 // Tâches planifiées (OPA échues…) : arrêtées avant la fermeture de la base.
-const arreterTaches = demarrerTaches(db, app.log);
+// Mails de rappel : seulement avec une clé Brevo et un secret pour signer les liens de désinscription.
+const mails =
+  config.BREVO_API_KEY && config.IP_SALT
+    ? {
+        envoyer: creerEnvoyeurBrevo(config.BREVO_API_KEY, config.MAIL_FROM),
+        origine: config.APP_ORIGIN.replace(/\/$/, ''),
+        secret: config.IP_SALT,
+        surErreur: (err: unknown) => app.log.error({ err }, 'mail de rappel non envoyé'),
+      }
+    : undefined;
+if (!mails) app.log.warn('BREVO_API_KEY ou IP_SALT vide : aucun mail de rappel');
+const arreterTaches = demarrerTaches(db, app.log, creerTaches(db, mails));
 app.addHook('onClose', async () => {
   arreterTaches();
   fermerBase(db);

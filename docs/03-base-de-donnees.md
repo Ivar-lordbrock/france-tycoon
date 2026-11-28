@@ -221,6 +221,8 @@ LIMIT 3000;
 
 **`app_errors`** (015) — erreurs 500 de l'API : `method`, `route` (le modèle, sans paramètres ni requête), `message` (500 caractères au plus). On garde les 1 000 dernières.
 
+**`email_log`** (019) — mails de rappel : `user_id`, `kind` (`inactive_7d`, `inactivity_warning`, `takeover_received`), `ref` (début de l'absence ou id de la notification), `status` (`pending`, `sent`, `error`). Unique `(user_id, kind, ref)` : jamais deux fois le même mail. **`users.email_opt_out`** (019) : 1 = le joueur ne veut plus de mails de rappel (lien dans chaque mail).
+
 **`admin_audit`** (011) — journal des actions de l'équipe : qui (`actor_*`, recopiés), quoi (`action`, `target_type`, `target_id`), `before_json` / `after_json`, `reason`. **En ajout seul** : des déclencheurs refusent `UPDATE` et `DELETE`. Pas de clé étrangère, pour qu'une ligne ne bouge jamais.
 
 ## 3.4 Ce que la base garantit, ce que le code garantit
