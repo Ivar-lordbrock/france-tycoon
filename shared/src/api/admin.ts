@@ -63,6 +63,19 @@ export const vueEnsembleReponseSchema = z.object({
   }),
   /** 14 derniers jours (UTC), du plus ancien à aujourd'hui : inscriptions et joueurs avec un mouvement d'argent. */
   daily: z.array(z.object({ day: z.string(), signups: nombre, active: nombre })),
+  /**
+   * Parcours des inscrits des 30 derniers jours (comptes supprimés exclus).
+   * J1 / J7 : parmi ceux inscrits depuis au moins 1 (ou 7) jours, ceux dont la dernière activité
+   * tombe au moins 1 (ou 7) jours après l'inscription.
+   */
+  funnel: z.object({
+    signups: nombre,
+    tutorialDone: nombre,
+    firstPurchase: nombre,
+    firstBuilding: nombre,
+    d1: z.object({ eligible: nombre, returned: nombre }),
+    d7: z.object({ eligible: nombre, returned: nombre }),
+  }),
   system: z.object({
     jobs: santeReponseSchema.shape.jobs,
     databaseBytes: nombre,

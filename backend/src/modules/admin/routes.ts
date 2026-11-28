@@ -148,6 +148,26 @@ export const routesAdmin: FastifyPluginAsyncZod<OptionsAdmin> = async (
         (SELECT count(DISTINCT user_id) FROM wallet_transactions
           WHERE created_at >= unixepoch(j) AND created_at < unixepoch(j, '+1 day')) AS active
       FROM jours`);
+    const parcours = app.db.prepare<
+      [{ depuis: number; j1: number; j7: number }],
+      Omit<VueEnsembleReponse['funnel'], 'd1' | 'd7'> & {
+        d1Eligible: number;
+        d1Returned: number;
+        d7Eligible: number;
+        d7Returned: number;
+      }
+    >(`
+      SELECT count(*) AS signups,
+        coalesce(sum(tutorial_completed_at IS NOT NULL), 0) AS tutorialDone,
+        coalesce(sum(EXISTS (SELECT 1 FROM wallet_transactions w
+          WHERE w.user_id = u.id AND w.reason = 'territory_purchase')), 0) AS firstPurchase,
+        coalesce(sum(EXISTS (SELECT 1 FROM wallet_transactions w
+          WHERE w.user_id = u.id AND w.reason = 'building_construction')), 0) AS firstBuilding,
+        coalesce(sum(created_at <= @j1), 0) AS d1Eligible,
+        coalesce(sum(created_at <= @j1 AND last_active_at >= created_at + 86400), 0) AS d1Returned,
+        coalesce(sum(created_at <= @j7), 0) AS d7Eligible,
+        coalesce(sum(created_at <= @j7 AND last_active_at >= created_at + 7 * 86400), 0) AS d7Returned
+      FROM users u WHERE status <> 'deleted' AND created_at >= @depuis`);
     const tailleBase = app.db
       .prepare<[], number>('SELECT page_count * page_size FROM pragma_page_count(), pragma_page_size()')
       .pluck();
@@ -183,11 +203,29 @@ export const routesAdmin: FastifyPluginAsyncZod<OptionsAdmin> = async (
         alerts: { open: alertes(now).filter((x) => x.review === null).length },
         season: saisonDuMoment(now, profils.all()),
         daily: parJour.all(now - 13 * JOUR_S, now),
+        funnel: lireParcours(parcours.get({ depuis: now - 30 * JOUR_S, j1: now - JOUR_S, j7: now - 7 * JOUR_S })),
         system: { jobs: derniereExecution.all(), databaseBytes: tailleBase.get() ?? 0, diskFreeBytes },
       };
     });
   });
 };
+
+/** Range les compteurs SQL du parcours dans la forme de l'API. */
+function lireParcours(
+  r:
+    | (Omit<VueEnsembleReponse['funnel'], 'd1' | 'd7'> &
+        Record<'d1Eligible' | 'd1Returned' | 'd7Eligible' | 'd7Returned', number>)
+    | undefined,
+): VueEnsembleReponse['funnel'] {
+  return {
+    signups: r?.signups ?? 0,
+    tutorialDone: r?.tutorialDone ?? 0,
+    firstPurchase: r?.firstPurchase ?? 0,
+    firstBuilding: r?.firstBuilding ?? 0,
+    d1: { eligible: r?.d1Eligible ?? 0, returned: r?.d1Returned ?? 0 },
+    d7: { eligible: r?.d7Eligible ?? 0, returned: r?.d7Returned ?? 0 },
+  };
+}
 
 /** La saison de la semaine et le nombre de communes de chaque profil (vue d'ensemble). */
 function saisonDuMoment(now: number, profils: { profil: ProfilSaison; n: number }[]) {
