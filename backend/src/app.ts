@@ -8,6 +8,7 @@ import { type OptionsAuth, routesAuth } from './modules/auth/routes.ts';
 import { routesBatiments, routesCatalogueBatiments } from './modules/buildings/routes.ts';
 import { routesSuivi } from './modules/evenements/suivi.ts';
 import { routesClassement, routesJoueurs } from './modules/leaderboard/routes.ts';
+import { routesMails } from './modules/mails/routes.ts';
 import { routesCarte } from './modules/map/routes.ts';
 import { routesMoi } from './modules/me/routes.ts';
 import { type OptionsDirect, routesDirect } from './modules/notifications/routes.ts';
@@ -39,6 +40,8 @@ export interface OptionsApp {
   adminEmails?: readonly string[];
   /** Dossier des sauvegardes du dashboard ; par défaut `sauvegardes-admin/` à côté de la base. */
   dossierSauvegardes?: string;
+  /** Secret des liens de désinscription des mails (`IP_SALT`) ; vide par défaut (liens refusés). */
+  secretMails?: string;
 }
 
 /** Construit l'application sans l'écouter : utilisée par `server.ts` et par les tests (`app.inject`). */
@@ -50,6 +53,7 @@ export function construireApp({
   securite,
   adminEmails,
   dossierSauvegardes,
+  secretMails = '',
 }: OptionsApp) {
   const app = Fastify({ logger, trustProxy: true }).withTypeProvider<ZodTypeProvider>();
   const optionsAuth: OptionsAuth = { googleClientId: null, devLogin: false, cookieSecure: false, ...auth };
@@ -70,6 +74,7 @@ export function construireApp({
   app.register(routesAppelsAProjets, { prefix: '/api/v1/me/state-project' });
   app.register(routesDirect, { prefix: '/api/v1/events', ...direct });
   app.register(routesSuivi, { prefix: '/api/v1/events' });
+  app.register(routesMails, { prefix: '/api/v1/mails', secret: secretMails });
   app.register(routesClassement, { prefix: '/api/v1/leaderboard' });
   app.register(routesCarte, { prefix: '/api/v1/map' });
   app.register(routesJoueurs, { prefix: '/api/v1/players' });

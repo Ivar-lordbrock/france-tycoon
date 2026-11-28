@@ -13,6 +13,8 @@ export interface OptionsSecurite {
 }
 
 const LECTURES = new Set(['GET', 'HEAD', 'OPTIONS']);
+/** Désinscription des mails : lien signé, envoyé aussi par la messagerie (en un clic), donc sans `Origin`. */
+const estDesinscription = (req: FastifyRequest) => req.method === 'POST' && req.url.startsWith('/api/v1/mails/stop?');
 const estConnexion = (req: FastifyRequest) => req.method === 'POST' && req.url.startsWith('/api/v1/auth/');
 
 /**
@@ -21,7 +23,7 @@ const estConnexion = (req: FastifyRequest) => req.method === 'POST' && req.url.s
  */
 export function brancherSecurite(app: FastifyInstance, { origine }: OptionsSecurite): void {
   app.addHook('onRequest', async (req) => {
-    if (!LECTURES.has(req.method) && req.headers.origin !== origine) {
+    if (!LECTURES.has(req.method) && req.headers.origin !== origine && !estDesinscription(req)) {
       throw new ErreurMetier('FORBIDDEN', 403, 'Requête refusée : elle ne vient pas du jeu.');
     }
   });

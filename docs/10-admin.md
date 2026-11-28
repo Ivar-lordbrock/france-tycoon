@@ -119,6 +119,19 @@ Le refus côté serveur est déjà testé à chaque proposition : les fichiers `
 
 ---
 
+## 4 bis. Mails de rappel (Brevo)
+
+Trois mails partent tout seuls : 7 jours sans venir, 3 jours avant le rachat par l'État (J+11), OPA reçue (si le joueur n'est pas venu depuis 1 h). Chaque mail a un lien « Ne plus recevoir ces mails ».
+
+Pour les activer (une fois) :
+1. Crée un compte gratuit sur brevo.com (300 mails par jour).
+2. Dans Brevo, « Expéditeurs, domaines » : ajoute le domaine `kadastr.fr`. Brevo donne 2 ou 3 lignes DNS à copier chez OVH (zone DNS de kadastr.fr). Attends que Brevo dise « authentifié ».
+3. Dans Brevo, « Clés API » : crée une clé.
+4. Sur le serveur, dans `/srv/france-tycoon/app/.env`, ajoute `BREVO_API_KEY=<la clé>` (tape-la toi-même, ne la montre à personne), puis redémarre le service.
+5. Le journal du serveur ne dit plus « aucun mail de rappel ». Les envois se lisent dans la table `email_log`.
+
+Sans clé, rien ne part et le jeu marche comme avant.
+
 ## 5. Bon à savoir
 
 - **Une alerte n'est pas une preuve.** Ouvre la fiche du joueur avant d'agir. Une alerte classée revient si un fait nouveau arrive (un compte de plus sur la même IP, une OPA de plus).
