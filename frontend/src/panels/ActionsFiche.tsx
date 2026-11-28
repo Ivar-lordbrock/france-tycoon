@@ -8,6 +8,7 @@ import { useCarte } from '../etat/carte.ts';
 import { Piece } from '../hud/Icone.tsx';
 import { boutonSecondaire, Confirmer } from './Confirmer.tsx';
 import { tycoons } from './fiche-texte.ts';
+import { BoutonPartager } from './Partager.tsx';
 import { apercuAchat, apercuVente, duree, estAMoi, pertesVente, raisonVente } from './territoires-texte.ts';
 
 type Confirmation = { action: 'achat' | 'vente'; cle: string } | null;
@@ -157,6 +158,7 @@ export function ActionsFiche({
           <button type="button" onClick={() => definirOnglet('batiments')} className="relief h-12 w-full text-base">
             Construire ici
           </button>
+          <BoutonPartager nom={fiche.name} />
           {fiche.actions.canSell ? (
             <button
               ref={declencheur}
