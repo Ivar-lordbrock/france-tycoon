@@ -25,6 +25,10 @@ const schemaConfig = z
     AUTH_DEV: booleen,
     /** Sel secret pour hacher les IP des connexions (anti-triche). Vide = connexions non notées. */
     IP_SALT: z.string().trim().default(''),
+    /** Clé de l'API Brevo pour les mails de rappel (absence, OPA). Vide = aucun mail envoyé. */
+    BREVO_API_KEY: z.string().trim().default(''),
+    /** Expéditeur des mails : « Nom <adresse> », adresse d'un domaine validé chez Brevo. */
+    MAIL_FROM: z.string().trim().default('Kadastr <jeu@kadastr.fr>'),
     /** E-mails Google admin d'office du dashboard /admin, séparés par des virgules (docs/10-admin.md). */
     ADMIN_EMAILS: z
       .string()
