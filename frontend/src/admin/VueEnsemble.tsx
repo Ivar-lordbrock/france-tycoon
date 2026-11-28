@@ -81,7 +81,7 @@ export function VueEnsemble() {
 
       <Section titre="Parcours des inscrits (30 derniers jours)">
         <dl className="panneau grid grid-cols-2 divide-encre/10 sm:grid-cols-3 lg:grid-cols-6 lg:divide-x">
-          <Chiffre libelle="Inscrits">{entier(funnel.signups)}</Chiffre>
+          <Chiffre libelle="Nouveaux">{entier(funnel.signups)}</Chiffre>
           <Chiffre libelle="Tuto fini">{part(funnel.tutorialDone, funnel.signups)}</Chiffre>
           <Chiffre libelle="1er achat">{part(funnel.firstPurchase, funnel.signups)}</Chiffre>
           <Chiffre libelle="1er chantier">{part(funnel.firstBuilding, funnel.signups)}</Chiffre>
