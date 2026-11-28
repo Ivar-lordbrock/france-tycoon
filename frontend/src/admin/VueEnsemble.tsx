@@ -40,7 +40,7 @@ export function VueEnsemble() {
       </p>
     );
 
-  const { players, territories, economy, takeovers, system, daily, now, season } = data;
+  const { players, territories, economy, takeovers, system, daily, now, season, funnel } = data;
   return (
     <div className="mt-2 flex flex-col gap-8 [font-variant-numeric:tabular-nums]">
       <div className="flex items-center gap-3 text-sm text-ardoise">
@@ -77,6 +77,20 @@ export function VueEnsemble() {
             aide="Joueurs avec au moins un mouvement d’argent (achat, revenus, chantier…) dans la journée."
           />
         </div>
+      </Section>
+
+      <Section titre="Parcours des inscrits (30 derniers jours)">
+        <dl className="panneau grid grid-cols-2 divide-encre/10 sm:grid-cols-3 lg:grid-cols-6 lg:divide-x">
+          <Chiffre libelle="Inscrits">{entier(funnel.signups)}</Chiffre>
+          <Chiffre libelle="Tuto fini">{part(funnel.tutorialDone, funnel.signups)}</Chiffre>
+          <Chiffre libelle="1er achat">{part(funnel.firstPurchase, funnel.signups)}</Chiffre>
+          <Chiffre libelle="1er chantier">{part(funnel.firstBuilding, funnel.signups)}</Chiffre>
+          <Chiffre libelle="Revenus après 1 j">{part(funnel.d1.returned, funnel.d1.eligible)}</Chiffre>
+          <Chiffre libelle="Revenus après 7 j">{part(funnel.d7.returned, funnel.d7.eligible)}</Chiffre>
+        </dl>
+        <p className="mt-2 text-sm text-ardoise">
+          Pourcentages sur les inscrits. « Revenus après N j » : parmi ceux inscrits depuis N jours au moins.
+        </p>
       </Section>
 
       <Section titre="Communes possédées">
@@ -157,6 +171,11 @@ export function VueEnsemble() {
       </Section>
     </div>
   );
+}
+
+/** « 3 / 4 (75 %) », ou « — » sans personne à compter. */
+function part(n: number, sur: number): string {
+  return sur === 0 ? '—' : `${entier(n)} / ${entier(sur)} (${Math.round((n * 100) / sur)} %)`;
 }
 
 export function Section({ titre, children }: { titre: string; children: ReactNode }) {
