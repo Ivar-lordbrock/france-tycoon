@@ -92,6 +92,9 @@ describe('dashboard /admin : qui entre', () => {
     a.db
       .prepare('UPDATE users SET last_active_at = ?, cash = 100, premium_currency = 2 WHERE id = ?')
       .run(maintenant - 10 * 86_400, vieux.id);
+    a.db
+      .prepare('UPDATE users SET created_at = ?, tutorial_completed_at = ? WHERE id = ?')
+      .run(maintenant - 10 * 86_400, maintenant - 10 * 86_400, vieux.id);
     a.db.prepare("UPDATE territories SET owner_id = ? WHERE insee_code IN ('42001', '97101')").run(vieux.id);
 
     const reponse = await lire(a, 'overview', chef.cookie);
@@ -104,9 +107,22 @@ describe('dashboard /admin : qui entre', () => {
     expect(vue.economy).toMatchObject({ cash: cashChef + 100, gems: 2 });
     expect(vue.economy.incomePerHour).toBeGreaterThan(0); // le sol des deux communes rapporte
     expect(vue.takeovers).toEqual({ active: 0, finished: 0 });
+    // Vieux : inscrit il y a 10 j, plus rien depuis ; Chef : inscrit à l'instant (pas encore compté en J1).
+    expect(vue.funnel).toEqual({
+      signups: 2,
+      tutorialDone: 1,
+      firstPurchase: 0,
+      firstBuilding: 0,
+      d1: { eligible: 1, returned: 0 },
+      d7: { eligible: 1, returned: 0 },
+    });
     expect(vue.season).toMatchObject({ effectsActive: false, profiles: { littoral: 0, montagne: 0, rural: 0 } });
     a.db.prepare("UPDATE territories SET season_profile = 'littoral' WHERE insee_code = '42001'").run();
     const apres = vueEnsembleReponseSchema.parse((await lire(a, 'overview', chef.cookie)).json());
+    a.db.prepare('UPDATE users SET last_active_at = ? WHERE id = ?').run(maintenant - 2 * 86_400, vieux.id);
+    const revenu = vueEnsembleReponseSchema.parse((await lire(a, 'overview', chef.cookie)).json());
+    expect(revenu.funnel.d1).toEqual({ eligible: 1, returned: 1 });
+    expect(revenu.funnel.d7).toEqual({ eligible: 1, returned: 1 });
     expect(apres.season.profiles).toEqual({ littoral: 1, montagne: 0, rural: 0 });
     expect(apres.economy.incomePerHour).toBe(vue.economy.incomePerHour); // effets coupés : rien ne change
     expect(vue.system.databaseBytes).toBeGreaterThan(0);
