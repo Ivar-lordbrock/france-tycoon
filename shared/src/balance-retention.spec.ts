@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ALEAS_CLIMATIQUES,
   APPELS_A_PROJETS,
+  aleaDeLaSemaine,
+  aleaEnCours,
   appelDeLaSemaine,
+  bonusAlea,
   EFFETS_SAISONS_ACTIFS,
   jourParis,
   nouveauRang,
@@ -136,5 +140,51 @@ describe('saisons (5.12)', () => {
 
   it('coupées pendant la bêta', () => {
     expect(EFFETS_SAISONS_ACTIFS).toBe(false);
+  });
+});
+
+describe('aléas climatiques (5.13)', () => {
+  // 400 semaines (près de 8 ans) à partir du lundi 30 novembre 2026.
+  const lundis = [prochainLundiParis(utc(2026, 11, 29))];
+  for (let i = 1; i < 400; i++) lundis.push(prochainLundiParis(lundis[i - 1] as number));
+  const tirages = lundis.map((lundi) => ({
+    lundi,
+    saison: saisonDeLaSemaine(semaineParis(lundi)),
+    a: aleaDeLaSemaine(semaineParis(lundi)),
+  }));
+
+  it('canicule en été, vague de froid en hiver, environ une semaine sur deux', () => {
+    for (const { saison, a } of tirages) {
+      if (a) expect(a.alea.saison).toBe(saison);
+      if (saison === 'printemps' || saison === 'automne') expect(a).toBeNull();
+    }
+    const etes = tirages.filter((x) => x.saison === 'ete');
+    const canicules = etes.filter((x) => x.a?.alea.code === 'canicule').length;
+    expect(canicules / etes.length).toBeGreaterThan(0.35);
+    expect(canicules / etes.length).toBeLessThan(0.65);
+  });
+
+  it('48 h dans la semaine, de minuit à minuit (Paris), toujours le même tirage', () => {
+    for (const { lundi, a } of tirages) {
+      if (!a) continue;
+      expect(a.debut).toBeGreaterThanOrEqual(lundi);
+      expect(a.fin).toBeLessThanOrEqual(prochainLundiParis(lundi));
+      expect(prochainMinuitParis(a.debut - 1)).toBe(a.debut);
+      expect(prochainMinuitParis(prochainMinuitParis(a.debut))).toBe(a.fin);
+      expect(aleaEnCours(a.debut)).toBe(a.alea);
+      expect(aleaEnCours(a.debut - 1)).toBeNull();
+      expect(aleaEnCours(a.fin)).toBeNull();
+      expect(aleaDeLaSemaine(semaineParis(lundi))).toEqual(a);
+    }
+  });
+
+  it('bonus : le profil d’abord, puis grande ville, puis les autres', () => {
+    const { canicule, vague_de_froid } = ALEAS_CLIMATIQUES;
+    expect(bonusAlea(canicule, 'littoral', 350_000)).toBe(25); // Nice : littoral, pas grande ville
+    expect(bonusAlea(canicule, null, 100_000)).toBe(-20);
+    expect(bonusAlea(canicule, 'rural', 300)).toBe(0);
+    expect(bonusAlea(vague_de_froid, 'montagne', 9_000)).toBe(25);
+    expect(bonusAlea(vague_de_froid, null, 2_000_000)).toBe(-5);
+    expect(bonusAlea(vague_de_froid, 'littoral', 80_000)).toBe(-5);
   });
 });

@@ -256,5 +256,19 @@ Une année tient en **4 semaines** : une saison par semaine, du lundi minuit au 
 | Montagne | 0 | 0 | 0 | +50 % |
 | Rural | +20 % | 0 | +20 % | 0 |
 
-- **Où ça joue** : `R_J` (encaissement, `incomePerHour` de `/me`, primes des quêtes et des appels à projets) : chaque `R_T` devient `arrondi( R_T × pct / 100 )` avant la somme. Hors ligne, le revenu change aussi chaque lundi à minuit (calcul par morceaux, § 5.3). Comme les réglages à chaud (§ 5.10), le revenu affiché sur la fiche d'une commune reste sans saison.
+- **Où ça joue** : `R_J` (encaissement, `incomePerHour` de `/me`, primes des quêtes et des appels à projets) : chaque `R_T` devient `arrondi( R_T × pct / 100 )` avant la somme. Hors ligne, le revenu change aussi à chaque minuit de Paris : le lundi (saison) et au début ou à la fin d'un aléa (§ 5.13) (calcul par morceaux, § 5.3). Comme les réglages à chaud (§ 5.10), le revenu affiché sur la fiche d'une commune reste sans saison.
 - **Coupé pendant la bêta** (choix de l'utilisateur, 26/11/2026) : `EFFETS_SAISONS_ACTIFS = false`. La saison tourne et se voit dans le dashboard (vue d'ensemble), pas chez les joueurs. Pour activer : passer la constante à `true`, puis montrer la saison aux joueurs.
+
+## 5.13 Aléas climatiques (coupés avec les saisons)
+
+Couplés aux saisons (fiche « Événements aléatoires »). Constantes dans `shared/src/balance.ts` (`ALEAS_CLIMATIQUES`).
+
+| Aléa | Saison | Qui gagne | Qui perd |
+|---|---|---|---|
+| Canicule | Été | littoral : +25 % | grandes villes (≥ 100 000 habitants) : −20 % |
+| Vague de froid | Hiver | montagne : +25 % | toutes les autres communes : −5 % |
+
+- **Quand** : une semaine d'été ou d'hiver a une chance sur deux (`ALEA_CHANCE`) d'avoir son aléa. Il dure 48 h (`ALEA_DUREE_JOURS`), de minuit à minuit (Paris), et commence entre lundi et samedi (`aleaDeLaSemaine`).
+- **Tirage** : le « hasard » vient du numéro de la semaine. Pas de table ni de tâche planifiée, toujours le même résultat. Prévisible en lisant le code (dépôt public).
+- **Calcul** : le bonus s'ajoute à celui de la saison. Exemple : littoral pendant une canicule, 100 + 50 + 25 = 175 %. Une commune prend la ligne de son profil d'abord. Une grande ville du littoral (Nice, Marseille) gagne donc pendant la canicule. Le jeu n'a pas de coûts d'entretien : la vague de froid les remplace par un petit malus de revenus.
+- **Coupé pendant la bêta** : même interrupteur que les saisons (`EFFETS_SAISONS_ACTIFS`). L'aléa de la semaine se voit seulement dans le dashboard (vue d'ensemble, section « Saison »).

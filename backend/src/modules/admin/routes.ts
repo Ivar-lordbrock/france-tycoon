@@ -3,6 +3,7 @@ import { dirname } from 'node:path';
 import {
   type AdminMoiReponse,
   adminMoiReponseSchema,
+  aleaDeLaSemaine,
   EFFETS_SAISONS_ACTIFS,
   type Grade,
   NOMS_SAISONS,
@@ -227,9 +228,11 @@ function lireParcours(
   };
 }
 
-/** La saison de la semaine et le nombre de communes de chaque profil (vue d'ensemble). */
+/** La saison de la semaine, son aléa et le nombre de communes de chaque profil (vue d'ensemble). */
 function saisonDuMoment(now: number, profils: { profil: ProfilSaison; n: number }[]) {
-  const code = saisonDeLaSemaine(semaineParis(now));
+  const semaine = semaineParis(now);
+  const code = saisonDeLaSemaine(semaine);
+  const alea = aleaDeLaSemaine(semaine);
   const compte = (p: ProfilSaison) => profils.find((x) => x.profil === p)?.n ?? 0;
   return {
     code,
@@ -237,6 +240,7 @@ function saisonDuMoment(now: number, profils: { profil: ProfilSaison; n: number 
     endsAt: prochainLundiParis(now),
     effectsActive: EFFETS_SAISONS_ACTIFS,
     profiles: { littoral: compte('littoral'), montagne: compte('montagne'), rural: compte('rural') },
+    hazard: alea && { code: alea.alea.code, name: alea.alea.name, startsAt: alea.debut, endsAt: alea.fin },
   };
 }
 

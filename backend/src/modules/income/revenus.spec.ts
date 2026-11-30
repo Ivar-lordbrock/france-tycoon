@@ -1,4 +1,7 @@
 import {
+  ajuster,
+  aleaDeLaSemaine,
+  type CodeAlea,
   chantierFiniNonLuSchema,
   EFFETS_SAISONS_ACTIFS,
   encaissementReponseSchema,
@@ -298,6 +301,49 @@ describe('saisons (5.12)', () => {
   it('actives : le cumul change pile le lundi à minuit', () => {
     expect(cumulDepuis([littoral], lundiEte - 12 * h, lundiEte + 12 * h, undefined, true)).toBe(
       (SOL * 12 + LITTORAL_ETE * 12) * h,
+    );
+  });
+});
+
+describe('aléas climatiques (5.13)', () => {
+  /** Premier aléa de ce type après T0 qui ne commence pas un lundi (la veille est de la même saison). */
+  function premierAlea(code: CodeAlea) {
+    for (let lundi = prochainLundiParis(T0); ; lundi = prochainLundiParis(lundi)) {
+      const a = aleaDeLaSemaine(semaineParis(lundi));
+      if (a?.alea.code === code && a.debut > lundi) return a;
+    }
+  }
+  const littoral: TerritoireRevenu = { baseValue: 21_800, batiments: [], profil: 'littoral' };
+  const montagne: TerritoireRevenu = { baseValue: 21_800, batiments: [], profil: 'montagne' };
+  const grandeVille: TerritoireRevenu = { baseValue: 21_800, batiments: [], population: 150_000 };
+  const village: TerritoireRevenu = { baseValue: 21_800, batiments: [], profil: 'rural', population: 300 };
+
+  it('coupés pendant la bêta, comme les saisons', () => {
+    const { debut } = premierAlea('canicule');
+    expect(revenuDuJoueur([littoral, grandeVille], debut + h)).toBe(2 * SOL);
+  });
+
+  it('canicule : le littoral gagne 25 % de plus, les grandes villes perdent 20 %, le reste ne bouge pas', () => {
+    const { debut, fin } = premierAlea('canicule');
+    expect(revenuDuJoueur([littoral], debut + h, 100, true)).toBe(ajuster(SOL, 175));
+    expect(revenuDuJoueur([grandeVille], debut + h, 100, true)).toBe(ajuster(SOL, 80));
+    expect(revenuDuJoueur([village], debut + h, 100, true)).toBe(SOL);
+    expect(revenuDuJoueur([littoral], debut - h, 100, true)).toBe(ajuster(SOL, 150)); // été, sans aléa
+    expect(revenuDuJoueur([littoral], fin, 100, true)).toBe(ajuster(SOL, 150));
+    expect(fin - debut).toBe(48 * h);
+  });
+
+  it('vague de froid : la montagne gagne 25 % de plus, toutes les autres communes perdent 5 %', () => {
+    const { debut } = premierAlea('vague_de_froid');
+    expect(revenuDuJoueur([montagne], debut + h, 100, true)).toBe(ajuster(SOL, 175));
+    expect(revenuDuJoueur([grandeVille], debut + h, 100, true)).toBe(ajuster(SOL, 95));
+    expect(revenuDuJoueur([littoral], debut + h, 100, true)).toBe(ajuster(SOL, 85)); // hiver −10 %, aléa −5 %
+  });
+
+  it('le cumul change pile à minuit, au début de l’aléa', () => {
+    const { debut } = premierAlea('canicule');
+    expect(cumulDepuis([littoral], debut - 12 * h, debut + 12 * h, undefined, true)).toBe(
+      (ajuster(SOL, 150) * 12 + ajuster(SOL, 175) * 12) * h,
     );
   });
 });

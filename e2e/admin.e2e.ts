@@ -32,6 +32,7 @@ test('un admin voit les 6 vues, prévoit un événement pour demain, l’arrête
   await expect(page.getByRole('navigation', { name: 'Vues du dashboard' }).getByRole('button')).toHaveCount(6);
   await expect(page.getByRole('heading', { name: '14 derniers jours' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Parcours des inscrits (30 derniers jours)' })).toBeVisible();
+  await expect(page.getByText('Aléa climatique de la semaine')).toBeVisible();
 
   await page.getByRole('button', { name: 'Joueurs' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Joueurs' })).toBeVisible();
