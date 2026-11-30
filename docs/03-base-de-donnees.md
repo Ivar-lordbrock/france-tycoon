@@ -189,10 +189,10 @@ LIMIT 3000;
 
 **`notifications`** — OPA reçue, OPA résolue, chantier fini, alerte d'inactivité. OPA : `takeover_received` (au défenseur, au lancement), `takeover_resolved` (à l'autre joueur à chaque issue ; aux deux pour `succeeded`). Inactivité : `inactivity_warning` (J+11, une fois par absence), `inactivity_released` (J+14, nombre de territoires et total racheté). Index partiel sur les non lues. Chantier fini : `kind = 'building_done'`, `payload` au format `chantierFiniSchema` (shared/src/api/economie.ts), `created_at` = date de fin du chantier ; écrit par l'encaissement (`backend/src/modules/income/revenus.ts`). Annonce de l'équipe : `kind = 'announcement'`, `payload` `{ message }`, écrite pour tous les joueurs par une migration (020 : saisons allumées).
 
-### Monétisation V2 (créée, inactive)
+### Boutique et monétisation
 
-- **`shop_items`** : skins de marqueurs, 2ᵉ file de construction, boost de revenus temporaire, emplacement de territoire. `is_active = 0` partout en V1. Les objets « de puissance » ont aussi un prix en cash.
-- **`user_items`** : objets possédés, `expires_at` pour les boosts, `is_equipped` pour les skins.
+- **`shop_items`** : skins de marqueurs, 2ᵉ file de construction, boost de revenus temporaire, emplacement de territoire. La boutique est fermée tant qu'aucun objet n'a `is_active = 1` (`backend/src/modules/boutique/`). Les objets « de puissance » ont aussi un prix en cash.
+- **`user_items`** : objets achetés (`source = 'shop'`), `expires_at` pour les boosts, `is_equipped` pour les skins. Un boost de revenu compte comme un événement réservé au joueur dans son calendrier des réglages (`reglages/calendrier.ts`, `income_pct` de l'effet) : il entre dans ses revenus de `acquired_at` à `expires_at`.
 - **`payment_orders`** : commandes Stripe (V2). Le webhook Stripe créditera les gemmes via `wallet.apply(..., reason: 'gems_purchase')`.
 
 ### Exploitation

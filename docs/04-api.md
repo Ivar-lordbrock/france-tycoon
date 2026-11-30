@@ -43,7 +43,9 @@
 | `COMMUNITY_INVALID` | 409 | Communauté de communes refusée : pas 4 communes différentes, une déjà regroupée, ou pas un seul bloc ([05](05-equilibrage.md) § 5.14) |
 | `VALIDATION_ERROR` | 400 | Corps de requête invalide |
 | `RATE_LIMITED` | 429 | Trop de requêtes (300/min par joueur, 10/min sur `POST /auth/…`, 60/min sur `/events/track`) |
-| `FEATURE_DISABLED` | 404 | Boutique en V1, connexion Google pas configurée |
+| `SHOP_ITEM_UNAVAILABLE` | 404 / 409 | Objet pas en vente (404), ou pas dans cette monnaie (409) |
+| `SHOP_LIMIT_REACHED` | 409 | Objet déjà acheté autant de fois que permis, ou effet du même genre encore en cours (`details.activeUntil`) |
+| `FEATURE_DISABLED` | 404 | Connexion Google pas configurée, sauvegarde d'une base en mémoire |
 | `ACCOUNT_SUSPENDED` | 403 | Écriture d'un compte suspendu (le message donne la fin et le motif) |
 | `MAINTENANCE` | 503 | Écriture d'un joueur pendant une maintenance (le message de l'équipe suit) |
 | `DISK_FULL` | 507 | Sauvegarde du dashboard refusée : pas assez de place sur le disque |
@@ -141,14 +143,16 @@ Tâche `send-mails` (toutes les 5 min, seulement si `BREVO_API_KEY` et `IP_SALT`
 | GET | `/mails/stop?u=<id>&t=<jeton>` | — | Page HTML avec un bouton « Ne plus recevoir ces mails » (ouvrir le lien ne suffit pas : un robot de messagerie ne désinscrit personne). Jeton faux → 400 |
 | POST | `/mails/stop?u=<id>&t=<jeton>` | — | Désinscrit (`users.email_opt_out = 1`) → page HTML. Accepté sans `Origin` : la messagerie l'envoie en un clic (`List-Unsubscribe-Post`). Jeton = HMAC-SHA256 de `IP_SALT` |
 
-### Boutique (V2, renvoie `FEATURE_DISABLED` tant que `FEATURE_SHOP=false`)
+### Boutique ([05](05-equilibrage.md) § 5.8)
+
+Fermée tant qu'aucun objet n'est en vente (`shop_items.is_active = 1`) : la liste est vide et l'achat répond `SHOP_ITEM_UNAVAILABLE`.
 
 | Méthode | Route | | |
 |---|---|---|---|
-| GET | `/shop/items` | | catalogue actif |
-| POST | `/shop/purchase` | 🔒💰 | `{ sku, currency: 'gems' \| 'cash' }` |
-| POST | `/payments/checkout` | 🔒 | crée une session Stripe |
-| POST | `/payments/stripe/webhook` | | signé par Stripe ; crédite les gemmes |
+| GET | `/shop/items` | | → `{ items: [{ sku, name, kind, priceGems, priceCash, durationSeconds, maxPerUser, owned, activeUntil }] }` : les objets en vente ; `owned` (achats déjà faits) et `activeUntil` (fin d'un boost en cours) seulement si connecté, sinon 0 et `null` |
+| POST | `/shop/purchase` | 🔒💰 | `{ sku, currency: 'gems' \| 'cash' }` → `{ item, wallet }`. Encaisse d'abord, paie (`wallet.apply`, raison `shop_purchase`, réf. `user_item`), puis applique l'effet : 2ᵉ file (`users.build_queue_slots`), emplacement (`users.extra_territory_slots`, limite recalculée), boost (24 h, lu dans le calendrier du joueur). Erreurs : `SHOP_ITEM_UNAVAILABLE`, `SHOP_LIMIT_REACHED`, `INSUFFICIENT_FUNDS` (avec `details.missing` et `details.currency`) |
+| POST | `/payments/checkout` | 🔒 | (plus tard) crée une session Stripe |
+| POST | `/payments/stripe/webhook` | | (plus tard) signé par Stripe ; crédite les gemmes |
 
 ### Administration
 

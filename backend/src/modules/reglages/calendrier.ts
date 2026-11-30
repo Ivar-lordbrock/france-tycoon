@@ -52,7 +52,10 @@ export function calendrier(
 
 const COLONNES = 'price_pct AS price, income_pct AS income, building_pct AS building, starts_at AS debut';
 
-/** Lit en une fois les réglages qui touchent ]depuis ; jusqua] (tables minuscules : quelques lignes par mois). */
+/**
+ * Lit en une fois les réglages qui touchent ]depuis ; jusqua] (tables minuscules : quelques lignes par mois).
+ * Avec `moi` : ses boosts de revenu achetés en boutique (5.8) comptent comme des événements à lui.
+ */
 export function creerLecteurCalendrier(db: Base) {
   const versions = db.prepare<[number], VersionReglages>(
     `SELECT ${COLONNES} FROM live_config WHERE starts_at <= ? ORDER BY starts_at, id`,
@@ -61,12 +64,22 @@ export function creerLecteurCalendrier(db: Base) {
     SELECT id, title, ${COLONNES}, min(ends_at, coalesce(cancelled_at, ends_at)) AS fin FROM game_events
     WHERE starts_at <= ? AND min(ends_at, coalesce(cancelled_at, ends_at)) > ? AND coalesce(cancelled_at, ends_at) > starts_at
     ORDER BY starts_at, id`);
-  return (depuis: number, jusqua = depuis): Calendrier =>
-    calendrier(versions.all(jusqua), evenements.all(jusqua, depuis), depuis, jusqua);
+  const boosts = db.prepare<[number, number, number], EvenementReglages>(`
+    SELECT -ui.id AS id, si.name AS title, 100 AS price, 100 + json_extract(si.effect, '$.income_pct') AS income,
+      100 AS building, ui.acquired_at AS debut, ui.expires_at AS fin
+    FROM user_items AS ui
+    JOIN shop_items AS si ON si.id = ui.shop_item_id
+    WHERE ui.user_id = ? AND si.kind = 'income_boost' AND ui.acquired_at <= ? AND ui.expires_at > ?
+    ORDER BY ui.acquired_at, ui.id`);
+  return (depuis: number, jusqua = depuis, moi?: number): Calendrier => {
+    const evenementsTous = evenements.all(jusqua, depuis);
+    if (moi !== undefined) evenementsTous.push(...boosts.all(moi, jusqua, depuis));
+    return calendrier(versions.all(jusqua), evenementsTous, depuis, jusqua);
+  };
 }
 
 /** Réglages effectifs à un instant (prix d'achat, coût des bâtiments, revenu affiché). */
 export function creerLecteurReglages(db: Base) {
   const lire = creerLecteurCalendrier(db);
-  return (instant: number): Reglages => lire(instant).a(instant);
+  return (instant: number, moi?: number): Reglages => lire(instant, instant, moi).a(instant);
 }

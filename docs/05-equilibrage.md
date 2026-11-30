@@ -187,6 +187,7 @@ En patrimoine, une OPA réussie coûte `0,5 × V_T` à l'attaquant et rapporte `
 - V1 : on gagne quelques gemmes (tutoriel, quêtes difficiles) ; la boutique est fermée.
 - V2 : les gemmes achètent du **confort ou du style**, jamais de la victoire : skins de marqueurs, 2ᵉ file de construction (aussi achetable en cash), boost +10 % pendant 24 h (plafond global +25 %), 1 emplacement de territoire (aussi achetable en cash, une seule fois).
 - **Interdit** : payer une OPA ou une défense en gemmes, acheter un bouclier, finir un chantier contre des gemmes au-delà d'un petit plafond.
+- **Boutique (serveur, 30/11/2026)** : prix et effets dans `shop_items` ; boutique fermée tant qu'aucun objet n'est en vente. **Un seul boost à la fois** (un 2ᵉ est refusé tant que le 1ᵉʳ court) : +10 % sur R_J pendant 24 h, multiplié comme un événement de l'équipe. 2ᵉ file et emplacement : une seule fois chacun, en gemmes ou en ₮. Les gemmes dépensées sont journalisées (`shop_purchase`).
 
 ## 5.9 Premier jour d'un joueur (contrôle de cohérence)
 
