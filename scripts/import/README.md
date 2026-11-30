@@ -6,6 +6,8 @@
 2. `npm run import:bpe` : équipements INSEE (BPE 2025, Métropole et DROM) → `territory_stats` (quelques secondes)
 3. `npm run import:osm` : gares, aéroports, ports, monuments, musées et attractions partout, plus tous les équipements dans les collectivités d'outre-mer (Overpass, une requête par département toutes les 5 s, ≈ 30 min) → `territory_stats`
 
+4. `npm run import:voisins` : communes limitrophes depuis le cache `data/raw/api-geo` → `territory_neighbors` (≈ 25 s). La base en ligne les a reçues par la migration 021 (`-- --sql <fichier>` écrit ces données).
+
 `bpe` et `osm` recalculent ensuite I, V0 et les emplacements de toutes les communes avec `shared/src/balance.ts`, sans toucher aux propriétaires ni aux bâtiments. Chaque étape est rejouable.
 
 Si Overpass est surchargé (erreur 429 ou 5xx cinq fois de suite), `import:osm` s'arrête : il suffit de le relancer, les départements déjà reçus sont relus depuis `data/raw/osm/` sans nouvelle requête.

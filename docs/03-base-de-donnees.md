@@ -132,6 +132,8 @@ erDiagram
 
 **`territory_geometries`** — contours GeoJSON `geojson_low` / `geojson_high`, séparés pour garder `territories` légère.
 
+**`territory_neighbors`** (migration 021) — communes limitrophes, chaque paire dans les deux sens (`territory_id`, `neighbor_id`) : 102 291 paires, 58 communes sans voisine (îles). Calculées depuis les contours bruts de l'API Geo (au moins 2 sommets de frontière en commun ; les contours simplifiés de la base ne partagent plus leurs sommets). Sert aux communautés de communes ([05](05-equilibrage.md) § 5.14). Base importée après coup : `npm run import:voisins`.
+
 **`territories_rtree`** — table virtuelle R*Tree : boîte englobante de chaque commune. Requête type :
 
 ```sql
