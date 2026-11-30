@@ -237,6 +237,20 @@ body {
   border-top-color: var(--color-brume);
 }
 
+/* Nom de mes communes, écrit sur la carte : texte détouré, sans cadre, ne gêne pas le clic. */
+.leaflet-tooltip.nom-commune {
+  border: none;
+  background: none;
+  box-shadow: none;
+  padding: 0;
+  color: var(--color-encre);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-shadow:
+    0 0 3px rgb(0 0 0 / 0.9),
+    0 0 8px rgb(0 0 0 / 0.7);
+}
+
 /* Le zoom est en bas à droite (le haut appartient au compte et à la fiche) ; sur téléphone, on zoome avec les doigts. */
 @media (width < 48rem) {
   .leaflet-control-zoom {

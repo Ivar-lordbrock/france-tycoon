@@ -63,5 +63,11 @@ export function planifier(
 function memesProprietes(a: CommuneCarte, b: CommuneCarte): boolean {
   const p = a.properties;
   const q = b.properties;
-  return p.state === q.state && p.ownerColor === q.ownerColor && p.ownerPseudo === q.ownerPseudo && p.name === q.name;
+  return (
+    p.state === q.state &&
+    p.ownerColor === q.ownerColor &&
+    p.ownerPseudo === q.ownerPseudo &&
+    p.name === q.name &&
+    p.community === q.community
+  );
 }

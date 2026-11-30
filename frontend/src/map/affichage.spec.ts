@@ -40,4 +40,11 @@ describe('affichage des communes', () => {
     expect(planifier(affichees(['42218', 'low', 'free']), voulues, true)).toMatchObject({ retirer: ['42218'] });
     expect(planifier(affichees(['42218', 'low', 'rival']), voulues, true)).toEqual({ ajouter: [], retirer: [] });
   });
+
+  it('redessine une commune qui entre dans une communauté', () => {
+    const groupee = commune('42218', 'mine');
+    groupee.properties.community = 'Communauté de communes de Commune 42218';
+    const voulues = communesVoulues([{ detail: 'low', communes: [groupee] }]);
+    expect(planifier(affichees(['42218', 'low', 'mine']), voulues, true)).toMatchObject({ retirer: ['42218'] });
+  });
 });
