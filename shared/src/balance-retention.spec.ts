@@ -138,8 +138,8 @@ describe('saisons (5.12)', () => {
     expect(pctSaison(null, 'ete')).toBe(100);
   });
 
-  it('coupées pendant la bêta', () => {
-    expect(EFFETS_SAISONS_ACTIFS).toBe(false);
+  it('allumées (30/11/2026)', () => {
+    expect(EFFETS_SAISONS_ACTIFS).toBe(true);
   });
 });
 

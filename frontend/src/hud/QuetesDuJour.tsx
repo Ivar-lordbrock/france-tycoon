@@ -3,7 +3,7 @@ import { messageErreur } from '../api/client.ts';
 import { useAppelAProjets, useQuetes, useReclamer } from '../api/quetes.ts';
 import { useMaintenant } from '../etat/horloge.ts';
 import { minuteur } from '../panels/batiments-texte.ts';
-import { entier } from '../panels/fiche-texte.ts';
+import { entier, saisonDuMoment } from '../panels/fiche-texte.ts';
 import { recompenseQuete } from '../panels/notifications-texte.ts';
 import { Icone, Piece } from './Icone.tsx';
 
@@ -20,6 +20,7 @@ export function QuetesDuJour({ id }: { id: string }) {
   else {
     contenu = (
       <>
+        <SaisonDeLaSemaine maintenant={maintenant} />
         <AppelAProjets maintenant={maintenant} />
         <p className="px-3 text-[13px] text-ardoise tabular-nums">
           De nouvelles quêtes dans {minuteur(data.resetsAt - maintenant)}
@@ -91,6 +92,22 @@ export function QuetesDuJour({ id }: { id: string }) {
   }
 
   return <div id={id}>{contenu}</div>;
+}
+
+/** La saison de la semaine : qui gagne ou perd des revenus jusqu'à lundi, et l'aléa climatique s'il y en a un. */
+function SaisonDeLaSemaine({ maintenant }: { maintenant: number }) {
+  const s = saisonDuMoment(maintenant);
+  if (!s) return null;
+  return (
+    <section aria-labelledby="saison-semaine" className="mx-3 mb-3 rounded-[14px] border border-encre/[0.08] p-3">
+      <p className="text-[11px] font-bold tracking-wide text-ardoise uppercase">Saison jusqu’à lundi</p>
+      <h3 id="saison-semaine" className="mt-0.5 text-[15px] font-bold">
+        {s.saison}
+      </h3>
+      <p className="mt-0.5 text-[13px] text-ardoise">Revenus : {s.effets}</p>
+      {s.alea && <p className="mt-1 text-[13px] text-surligneur">{s.alea}</p>}
+    </section>
+  );
 }
 
 /** L'appel à projets de la semaine : un objectif commun à tous ; réussi, la prime est versée sans bouton. */

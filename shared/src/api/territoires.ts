@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CATEGORIES_INFRA } from '../balance.ts';
+import { CATEGORIES_INFRA, PROFILS_SAISON } from '../balance.ts';
 import { ZONE_CODES } from '../zones.ts';
 import { ETATS_TERRITOIRE } from './carte.ts';
 import { CODES_ERREUR } from './erreurs.ts';
@@ -25,6 +25,8 @@ export const ficheCommuneSchema = z.object({
   regionType: z.enum(['metropole', 'outre_mer']),
   population: entier.nonnegative(),
   areaKm2: z.number().nullable(),
+  /** Profil saisonnier (docs/05, 5.12) ; `null` : ville, la saison ne change rien. */
+  seasonProfile: z.enum(PROFILS_SAISON).nullable(),
   center: z.object({ lat: z.number(), lng: z.number() }),
   /** Score d'infrastructures I (5.1). */
   infraScore: z.number().nonnegative(),

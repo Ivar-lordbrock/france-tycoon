@@ -5,6 +5,7 @@ import {
   type EtatTerritoire,
   equipementsRetenus,
   type FicheCommune,
+  type ProfilSaison,
   prixAchat,
   prixVenteEtat,
   valeurRevente,
@@ -32,6 +33,7 @@ interface LigneTerritoire {
   regionType: 'metropole' | 'outre_mer';
   population: number;
   areaKm2: number | null;
+  seasonProfile: ProfilSaison | null;
   lat: number;
   lng: number;
   infraScore: number;
@@ -62,7 +64,7 @@ interface LigneBatiment extends LigneBatimentRevenu {
 export function creerLecteurFiche(db: Base) {
   const territoire = db.prepare<[string], LigneTerritoire>(`
     SELECT t.id, t.insee_code AS insee, t.name, t.department_code AS department, t.zone_code AS zone,
-      t.region_type AS regionType, t.population, t.area_km2 AS areaKm2, t.center_lat AS lat, t.center_lng AS lng,
+      t.region_type AS regionType, t.population, t.area_km2 AS areaKm2, t.season_profile AS seasonProfile, t.center_lat AS lat, t.center_lng AS lng,
       t.infra_score AS infraScore, t.base_value AS baseValue, t.forced_price AS forcedPrice, t.building_slots AS slots, t.owner_id AS ownerId,
       t.fortification_value AS fortification, t.shield_until AS shieldUntil, t.is_capital AS isCapital, t.acquired_price AS acquiredPrice,
       u.pseudo AS ownerPseudo, u.marker_color AS ownerColor, u.avatar_url AS ownerAvatar
@@ -127,6 +129,7 @@ export function creerLecteurFiche(db: Base) {
       regionType: t.regionType,
       population: t.population,
       areaKm2: t.areaKm2,
+      seasonProfile: t.seasonProfile,
       center: { lat: t.lat, lng: t.lng },
       infraScore: t.infraScore,
       equipments: equipementsRetenus(comptes),

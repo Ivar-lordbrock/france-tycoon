@@ -238,7 +238,7 @@ Un objectif **commun à tous les joueurs**, du lundi minuit au lundi suivant (he
 - **Prime** : `max( 15 000 ; arrondi_100( 12 × R_J ) )` ₮ (`primeProjet`, `PRIME_PROJET_CASH_MIN`, `PRIME_PROJET_HEURES`) et 10 💎 (`PRIME_PROJET_GEMMES`), figée et **versée tout de suite** quand l'objectif est atteint (pas de bouton), une fois par semaine. Avant, l'écran montre la prime au revenu du moment.
 - Un chantier fini pendant l'absence du joueur compte à son retour (encaissement), dans la semaine de ce retour.
 
-## 5.12 Saisons (effets coupés pendant la bêta)
+## 5.12 Saisons
 
 Une année tient en **4 semaines** : une saison par semaine, du lundi minuit au lundi suivant (heure de Paris). Printemps, été, automne, hiver, puis on recommence (`saisonDeLaSemaine`). Constantes dans `shared/src/balance.ts`.
 
@@ -257,9 +257,10 @@ Une année tient en **4 semaines** : une saison par semaine, du lundi minuit au 
 | Rural | +20 % | 0 | +20 % | 0 |
 
 - **Où ça joue** : `R_J` (encaissement, `incomePerHour` de `/me`, primes des quêtes et des appels à projets) : chaque `R_T` devient `arrondi( R_T × pct / 100 )` avant la somme. Hors ligne, le revenu change aussi à chaque minuit de Paris : le lundi (saison) et au début ou à la fin d'un aléa (§ 5.13) (calcul par morceaux, § 5.3). Comme les réglages à chaud (§ 5.10), le revenu affiché sur la fiche d'une commune reste sans saison.
-- **Coupé pendant la bêta** (choix de l'utilisateur, 26/11/2026) : `EFFETS_SAISONS_ACTIFS = false`. La saison tourne et se voit dans le dashboard (vue d'ensemble), pas chez les joueurs. Pour activer : passer la constante à `true`, puis montrer la saison aux joueurs.
+- **Allumé le 30/11/2026** (`EFFETS_SAISONS_ACTIFS = true`, coupé du 26 au 30/11). Les joueurs voient le profil et l'effet du moment sur la fiche d'une commune, et la saison de la semaine (avec l'aléa) en tête des quêtes. La migration 020 l'a annoncé à chaque joueur (message `announcement`).
+- **Couper en urgence**, sans nouvelle version : `FT_SAISONS=off` dans l'environnement du serveur, puis redémarrer (`SAISONS_ACTIVES`, `backend/src/modules/income/revenus.ts`) ; les revenus redeviennent normaux, la carte des quêtes reste affichée. Les tests tournent avec `FT_SAISONS=off` (`vitest.config.ts`) : ils lisent l'heure réelle.
 
-## 5.13 Aléas climatiques (coupés avec les saisons)
+## 5.13 Aléas climatiques
 
 Couplés aux saisons (fiche « Événements aléatoires »). Constantes dans `shared/src/balance.ts` (`ALEAS_CLIMATIQUES`).
 
@@ -271,4 +272,4 @@ Couplés aux saisons (fiche « Événements aléatoires »). Constantes dans `sh
 - **Quand** : une semaine d'été ou d'hiver a une chance sur deux (`ALEA_CHANCE`) d'avoir son aléa. Il dure 48 h (`ALEA_DUREE_JOURS`), de minuit à minuit (Paris), et commence entre lundi et samedi (`aleaDeLaSemaine`).
 - **Tirage** : le « hasard » vient du numéro de la semaine. Pas de table ni de tâche planifiée, toujours le même résultat. Prévisible en lisant le code (dépôt public).
 - **Calcul** : le bonus s'ajoute à celui de la saison. Exemple : littoral pendant une canicule, 100 + 50 + 25 = 175 %. Une commune prend la ligne de son profil d'abord. Une grande ville du littoral (Nice, Marseille) gagne donc pendant la canicule. Le jeu n'a pas de coûts d'entretien : la vague de froid les remplace par un petit malus de revenus.
-- **Coupé pendant la bêta** : même interrupteur que les saisons (`EFFETS_SAISONS_ACTIFS`). L'aléa de la semaine se voit seulement dans le dashboard (vue d'ensemble, section « Saison »).
+- **Allumé avec les saisons** (même interrupteur, § 5.12). L'aléa se voit dans les quêtes dès le lundi de sa semaine, et dans le dashboard (vue d'ensemble). Le tirage ne donne aucun aléa avant la canicule de la semaine du 22/02/2027.

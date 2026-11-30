@@ -7,5 +7,8 @@ export default defineConfig({
     include: ['{shared,backend,frontend,scripts}/**/*.spec.{ts,tsx}'],
     exclude: ['**/node_modules/**', '**/dist/**'],
     environment: 'node',
+    // Les tests tournent à l'heure réelle : une canicule ou une vague de froid changerait les revenus attendus.
+    // Les tests des saisons et des aléas les allument eux-mêmes (paramètre `saisons`).
+    env: { FT_SAISONS: 'off' },
   },
 });

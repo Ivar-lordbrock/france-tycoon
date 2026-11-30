@@ -13,9 +13,9 @@ describe('GET /roadmap', () => {
     const { features } = feuilleDeRouteReponseSchema.parse(reponse.json());
     expect(features.map((f) => f.code)).toEqual(CODES);
     expect(features.map((f) => f.category)).toEqual(['social', 'social', 'gameplay', 'economy', 'gameplay']);
-    // Migrations 016 et 017 : aléas (appels à projets) et saisons « en cours » ; les autres restent prévues.
-    const enCours = ['saisons', 'aleas'];
-    expect(features.map((f) => f.status)).toEqual(CODES.map((c) => (enCours.includes(c) ? 'in_progress' : 'planned')));
+    // Migration 020 : saisons et aléas « sortis » ; les autres restent prévues.
+    const sortis = ['saisons', 'aleas'];
+    expect(features.map((f) => f.status)).toEqual(CODES.map((c) => (sortis.includes(c) ? 'released' : 'planned')));
     expect(features.every((f) => f.details.length >= 2)).toBe(true);
   });
 

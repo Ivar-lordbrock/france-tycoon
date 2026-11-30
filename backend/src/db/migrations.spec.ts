@@ -45,8 +45,9 @@ describe('exécuteur de migrations', () => {
       '017_saisons.sql',
       '018_profils_saisons.sql',
       '019_mails_rappel.sql',
+      '020_saisons_actives.sql',
     ]);
-    expect(versionDuSchema(db)).toBe('019');
+    expect(versionDuSchema(db)).toBe('020');
     expect(db.prepare('SELECT count(*) FROM building_types').pluck().get()).toBe(7);
     const traces = db.prepare('SELECT version, name, length(checksum) AS l FROM schema_migrations').all();
     expect(traces).toEqual([
@@ -69,6 +70,7 @@ describe('exécuteur de migrations', () => {
       { version: '017', name: '017_saisons.sql', l: 64 },
       { version: '018', name: '018_profils_saisons.sql', l: 64 },
       { version: '019', name: '019_mails_rappel.sql', l: 64 },
+      { version: '020', name: '020_saisons_actives.sql', l: 64 },
     ]);
   });
 
@@ -111,6 +113,25 @@ describe('exécuteur de migrations', () => {
       '#dc2626',
       '#123456',
     ]);
+  });
+
+  it('020 annonce les saisons à chaque joueur, sauf les comptes supprimés', () => {
+    const avant020 = lireMigrations().filter((m) => m.name < '020');
+    const db = ouvrirBase(':memory:');
+    appliquerMigrations(db, dossierMigrations(Object.fromEntries(avant020.map((m) => [m.name, m.sql]))));
+    db.exec(`INSERT INTO users (google_id, email, pseudo, status) VALUES
+      ('g1', 'a@exemple.fr', 'Alice', 'active'), ('g2', 'b@exemple.fr', 'Bob', 'deleted')`);
+
+    appliquerMigrations(db);
+
+    const annonces = db
+      .prepare("SELECT user_id AS u, payload FROM notifications WHERE kind = 'announcement'")
+      .all() as {
+      u: number;
+      payload: string;
+    }[];
+    expect(annonces.map((a) => a.u)).toEqual([1]);
+    expect(JSON.parse(annonces[0]?.payload ?? '{}').message).toMatch(/^Les saisons sont lancées/);
   });
 
   it('003 donne un territoire de plus aux joueurs déjà inscrits (4 au départ)', () => {
