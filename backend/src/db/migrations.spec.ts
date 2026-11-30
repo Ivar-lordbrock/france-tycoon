@@ -48,8 +48,9 @@ describe('exécuteur de migrations', () => {
       '020_saisons_actives.sql',
       '021_communes_voisines.sql',
       '022_communautes.sql',
+      '023_annonce_communautes.sql',
     ]);
-    expect(versionDuSchema(db)).toBe('022');
+    expect(versionDuSchema(db)).toBe('023');
     expect(db.prepare('SELECT count(*) FROM building_types').pluck().get()).toBe(7);
     const traces = db.prepare('SELECT version, name, length(checksum) AS l FROM schema_migrations').all();
     expect(traces).toEqual([
@@ -75,6 +76,7 @@ describe('exécuteur de migrations', () => {
       { version: '020', name: '020_saisons_actives.sql', l: 64 },
       { version: '021', name: '021_communes_voisines.sql', l: 64 },
       { version: '022', name: '022_communautes.sql', l: 64 },
+      { version: '023', name: '023_annonce_communautes.sql', l: 64 },
     ]);
   });
 
@@ -145,7 +147,8 @@ describe('exécuteur de migrations', () => {
     db.exec(`INSERT INTO users (google_id, email, pseudo, status) VALUES
       ('g1', 'a@exemple.fr', 'Alice', 'active'), ('g2', 'b@exemple.fr', 'Bob', 'deleted')`);
 
-    appliquerMigrations(db);
+    const jusqua020 = lireMigrations().filter((m) => m.name < '021');
+    appliquerMigrations(db, dossierMigrations(Object.fromEntries(jusqua020.map((m) => [m.name, m.sql]))));
 
     const annonces = db
       .prepare("SELECT user_id AS u, payload FROM notifications WHERE kind = 'announcement'")
@@ -155,6 +158,22 @@ describe('exécuteur de migrations', () => {
     }[];
     expect(annonces.map((a) => a.u)).toEqual([1]);
     expect(JSON.parse(annonces[0]?.payload ?? '{}').message).toMatch(/^Les saisons sont lancées/);
+  });
+
+  it('023 annonce les communautés de communes à chaque joueur, sauf les comptes supprimés', () => {
+    const avant023 = lireMigrations().filter((m) => m.name < '023');
+    const db = ouvrirBase(':memory:');
+    appliquerMigrations(db, dossierMigrations(Object.fromEntries(avant023.map((m) => [m.name, m.sql]))));
+    db.exec(`INSERT INTO users (google_id, email, pseudo, status) VALUES
+      ('g1', 'a@exemple.fr', 'Alice', 'active'), ('g2', 'b@exemple.fr', 'Bob', 'deleted')`);
+
+    appliquerMigrations(db);
+
+    const annonces = db
+      .prepare("SELECT user_id AS u, payload FROM notifications WHERE kind = 'announcement'")
+      .all() as { u: number; payload: string }[];
+    expect(annonces.map((a) => a.u)).toEqual([1]);
+    expect(JSON.parse(annonces[0]?.payload ?? '{}').message).toMatch(/^Nouveau : les communautés de communes/);
   });
 
   it('003 donne un territoire de plus aux joueurs déjà inscrits (4 au départ)', () => {

@@ -5,7 +5,7 @@ import { type Affiche, communesVoulues, planifier } from './affichage.ts';
 const commune = (insee: string, state: EtatTerritoire = 'free'): CommuneCarte => ({
   type: 'Feature',
   id: insee,
-  properties: { insee, name: `Commune ${insee}`, state, ownerColor: null, ownerPseudo: null },
+  properties: { insee, name: `Commune ${insee}`, state, ownerColor: null, ownerPseudo: null, community: null },
   geometry: { type: 'Polygon', coordinates: [] },
 });
 

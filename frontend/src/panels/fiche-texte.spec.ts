@@ -1,6 +1,7 @@
 import type { FicheCommune, MoiReponse } from '@france-tycoon/shared';
 import { describe, expect, it } from 'vitest';
 import {
+  comptePlaces,
   lieu,
   phraseEquipements,
   phrasePlaces,
@@ -23,9 +24,14 @@ const fiche = {
   actions: { canBuy: false, buyPrice: 21_800, buyReasons: [], canTakeover: false, takeoverReasons: [] },
 } as unknown as FicheCommune;
 
-const moi = { wallet: { cash: 20_000, gems: 0 }, territories: { owned: 3, max: 3 } } as MoiReponse;
+const moi = { wallet: { cash: 20_000, gems: 0 }, territories: { owned: 3, places: 3, max: 3 } } as MoiReponse;
 
 describe('textes de la fiche commune', () => {
+  it('compte les places prises, communautés comprises', () => {
+    expect(comptePlaces({ owned: 3, places: 3, max: 4 })).toBe('3 / 4 territoires');
+    expect(comptePlaces({ owned: 6, places: 4, max: 4 })).toBe('6 communes · 4 / 4 places');
+  });
+
   it('écrit les montants à la française', () => {
     expect(tycoons(21_800)).toMatch(/^21\s800 ₮$/);
   });
@@ -78,6 +84,8 @@ describe('textes de la fiche commune', () => {
     expect(raisonAchat('UNAUTHENTICATED', fiche, null)).toBe('Connecte-toi pour l’acheter.');
     expect(raisonAchat('INSUFFICIENT_FUNDS', fiche, moi)).toMatch(/^Il te manque 1\s800 ₮\.$/);
     expect(raisonAchat('TERRITORY_LIMIT_REACHED', fiche, moi)).toBe('Tu as déjà 3 territoires sur 3.');
+    const groupe = { ...moi, territories: { owned: 5, places: 3, max: 3 } };
+    expect(raisonAchat('TERRITORY_LIMIT_REACHED', fiche, groupe)).toBe('Tes 5 communes prennent déjà 3 places sur 3.');
     expect(raisonAchat('TERRITORY_NOT_FREE', fiche, moi)).toBeNull();
   });
 });

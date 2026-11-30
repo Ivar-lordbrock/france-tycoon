@@ -57,6 +57,8 @@ export const proprietesCommuneCarteSchema = z.object({
   state: z.enum(ETATS_TERRITOIRE),
   ownerColor: z.string().nullable(),
   ownerPseudo: z.string().nullable(),
+  /** Nom de la communauté de communes, `null` hors communauté. */
+  community: z.string().nullable(),
 });
 export type ProprietesCommuneCarte = z.infer<typeof proprietesCommuneCarteSchema>;
 

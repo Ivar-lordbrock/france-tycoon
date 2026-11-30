@@ -23,7 +23,7 @@ const fiche = {
 const moi = {
   user: { createdAt: maintenant - 30 * jour },
   wallet: { cash: 20_000, gems: 0 },
-  territories: { owned: 3, max: 4 },
+  territories: { owned: 3, places: 3, max: 4 },
 } as MoiReponse;
 const contexte: ContexteOpa = { fiche, moi, offre: 32_700, mesOpaLancees: 0, maintenant };
 
