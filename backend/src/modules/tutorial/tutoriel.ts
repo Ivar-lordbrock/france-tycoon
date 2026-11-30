@@ -4,7 +4,7 @@ import { ErreurMetier } from '../../erreurs.ts';
 import type { EvenementJeu } from '../evenements/bus.ts';
 import { wallet } from '../wallet/wallet.ts';
 
-// Tutoriel (docs/05-equilibrage.md, 5.7) : 13 étapes (table `tutorials`). Les étapes « client » sont validées
+// Tutoriel (docs/05-equilibrage.md, 5.7) : 14 étapes (table `tutorials`). Les étapes « client » sont validées
 // par l'écran (POST /tutorial/:stepKey/complete), les étapes « serveur » quand l'action a lieu (bus d'événements).
 // Tant que le joueur n'a ni fini ni passé le tutoriel, une étape faite est gardée et sa récompense versée,
 // une seule fois, dans n'importe quel ordre. Après « Passer », plus rien ne compte.

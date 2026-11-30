@@ -12,9 +12,7 @@ import { creerLecteurCalendrier } from '../reglages/calendrier.ts';
 
 async function partie(enVente = ['boost_revenu_10_24h', 'file_construction_2', 'emplacement_territoire']) {
   const db = baseDeTest();
-  db.prepare('UPDATE shop_items SET is_active = 1 WHERE sku IN (SELECT value FROM json_each(?))').run(
-    JSON.stringify(enVente),
-  );
+  db.prepare('UPDATE shop_items SET is_active = sku IN (SELECT value FROM json_each(?))').run(JSON.stringify(enVente));
   insererCommunes(db, [{ insee: '42001', nom: 'Commune A', population: 5_000 }]);
   const app = appDeTest(db);
   const alice = await connecter(app, 'Alice');
