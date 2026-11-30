@@ -34,6 +34,7 @@ interface LigneObjet {
 }
 
 interface Effet {
+  skin?: string;
   build_queue_slots?: number;
   territory_slots?: number;
 }
@@ -47,9 +48,22 @@ export function creerBoutique(db: Base) {
     SELECT id, sku, name, kind, price_gems AS priceGems, price_cash AS priceCash,
       duration_seconds AS durationSeconds, max_per_user AS maxPerUser, effect
     FROM shop_items WHERE is_active = 1 ORDER BY id`);
-  const mesObjets = db.prepare<[number, number], { shopItemId: number; owned: number; activeUntil: number | null }>(`
-    SELECT shop_item_id AS shopItemId, count(*) AS owned, max(CASE WHEN expires_at > ? THEN expires_at END) AS activeUntil
+  const mesObjets = db.prepare<
+    [number, number],
+    { shopItemId: number; owned: number; activeUntil: number | null; equipped: number }
+  >(`
+    SELECT shop_item_id AS shopItemId, count(*) AS owned, max(CASE WHEN expires_at > ? THEN expires_at END) AS activeUntil,
+      max(is_equipped) AS equipped
     FROM user_items WHERE user_id = ? GROUP BY shop_item_id`);
+  const retirerStyles = db.prepare<[number]>(`
+    UPDATE user_items SET is_equipped = 0
+    WHERE user_id = ? AND is_equipped = 1 AND shop_item_id IN (SELECT id FROM shop_items WHERE kind = 'marker_skin')`);
+  const monStyle = db
+    .prepare<[number, string], number>(`
+      SELECT ui.id FROM user_items AS ui JOIN shop_items AS si ON si.id = ui.shop_item_id
+      WHERE ui.user_id = ? AND si.sku = ? AND si.kind = 'marker_skin' LIMIT 1`)
+    .pluck();
+  const porter = db.prepare<[number]>('UPDATE user_items SET is_equipped = 1 WHERE id = ?');
   const effetEnCours = db
     .prepare<[number, string, number], number | null>(`
       SELECT max(ui.expires_at) FROM user_items AS ui JOIN shop_items AS si ON si.id = ui.shop_item_id
@@ -103,11 +117,28 @@ export function creerBoutique(db: Base) {
 
   function catalogue(moi: number | null, maintenant: number): ObjetBoutique[] {
     const miens = new Map(moi === null ? [] : mesObjets.all(maintenant, moi).map((m) => [m.shopItemId, m]));
-    return objets.all().map(({ id, effect: _effet, ...o }) => ({
+    return objets.all().map(({ id, effect, ...o }) => ({
       ...o,
+      skin: o.kind === 'marker_skin' ? ((JSON.parse(effect) as Effet).skin ?? null) : null,
       owned: miens.get(id)?.owned ?? 0,
       activeUntil: miens.get(id)?.activeUntil ?? null,
+      equipped: miens.get(id)?.equipped === 1,
     }));
+  }
+
+  /** Un seul style porté à la fois ; `null` : plus aucun. Le style se voit sur la carte, pour tous. */
+  function porterStyle(moi: number, sku: string | null) {
+    retirerStyles.run(moi);
+    if (sku === null) return;
+    const id = monStyle.get(moi, sku);
+    if (!id) throw new ErreurMetier('SHOP_ITEM_UNAVAILABLE', 404, 'Tu n’as pas ce style.');
+    porter.run(id);
+  }
+
+  /** POST /shop/equip : porter un de mes styles (ou aucun). Marche même boutique fermée. */
+  function equiper(moi: number, sku: string | null, maintenant: number): ObjetBoutique[] {
+    db.transaction(() => porterStyle(moi, sku)).immediate();
+    return catalogue(moi, maintenant);
   }
 
   /** POST /shop/purchase : encaisse d'abord, vérifie limite et effet en cours, paie, puis applique l'effet. */
@@ -150,6 +181,7 @@ export function creerBoutique(db: Base) {
         plusDePlaces.run(effet.territory_slots ?? 1, moi);
         recalculerLimite(moi);
       }
+      if (o.kind === 'marker_skin') porterStyle(moi, o.sku); // un style acheté se porte tout de suite
     }).immediate();
 
     const item = catalogue(moi, maintenant).find((x) => x.sku === sku);
@@ -227,5 +259,5 @@ export function creerBoutique(db: Base) {
     return { wallet: lirePortefeuille(moi) };
   }
 
-  return { catalogue, acheter, organiserFete, accelerer };
+  return { catalogue, acheter, equiper, organiserFete, accelerer };
 }

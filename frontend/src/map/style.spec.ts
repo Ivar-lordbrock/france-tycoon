@@ -9,12 +9,23 @@ const proprietes = (p: Partial<ProprietesCommuneCarte> = {}): ProprietesCommuneC
   ownerColor: null,
   ownerPseudo: null,
   community: null,
+  skin: null,
   ...p,
 });
 
 describe('style des communes', () => {
   it('laisse une commune libre transparente, avec un trait fin', () => {
     expect(styleCommune(proprietes())).toMatchObject({ color: COULEURS.encre, weight: 1, fillOpacity: 0 });
+  });
+
+  it('change le contour avec le style acheté, garde le fond du joueur, et laisse passer bouclier et OPA', () => {
+    const sans = styleCommune(proprietes({ state: 'rival', ownerColor: '#dc2626' }));
+    const eiffel = styleCommune(proprietes({ state: 'rival', ownerColor: '#dc2626', skin: 'phare_breton' }));
+    expect(eiffel).toMatchObject({ color: '#f8fafc', dashArray: '10 4', fillColor: sans.fillColor });
+    expect(eiffel.weight).toBe((sans.weight ?? 0) + 1);
+    const bouclier = styleCommune(proprietes({ state: 'shield', ownerColor: '#dc2626', skin: 'phare_breton' }));
+    expect(bouclier.color).toBe(COULEURS.bouclier);
+    expect(styleCommune(proprietes({ state: 'mine', skin: 'inconnu' })).dashArray).toBeUndefined();
   });
 
   it('remplit plus une commune en communauté de communes', () => {

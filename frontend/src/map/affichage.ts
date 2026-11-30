@@ -68,6 +68,7 @@ function memesProprietes(a: CommuneCarte, b: CommuneCarte): boolean {
     p.ownerColor === q.ownerColor &&
     p.ownerPseudo === q.ownerPseudo &&
     p.name === q.name &&
-    p.community === q.community
+    p.community === q.community &&
+    p.skin === q.skin
   );
 }

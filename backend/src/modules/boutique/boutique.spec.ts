@@ -171,4 +171,32 @@ describe('boutique (5.8)', () => {
     });
     expect((await poster('/speedup', { buildingId: id })).json().error.code).toBe('NO_WORKS_IN_PROGRESS');
   });
+
+  it('un style acheté se porte tout de suite et se voit sur la carte ; on peut le retirer', async () => {
+    const { db, app, alice, donner, acheter, lire, poster } = await partie(['skin_tour_eiffel', 'skin_phare_breton']);
+    db.prepare('UPDATE territories SET owner_id = ?, acquired_at = 1 WHERE insee_code = ?').run(alice.id, '42001');
+    const style = async () => {
+      const carte = await app.inject({ method: 'GET', url: '/api/v1/map/territories?bbox=4.2,45.3,4.5,45.6&zoom=10' });
+      return carte.json().features[0].properties.skin;
+    };
+    expect(await style()).toBeNull();
+
+    donner(100);
+    const achat = achatBoutiqueReponseSchema.parse((await acheter('skin_tour_eiffel')).json());
+    expect(achat.item).toMatchObject({ skin: 'tour_eiffel', equipped: true, owned: 1 });
+    expect(await style()).toBe('tour_eiffel');
+
+    await acheter('skin_phare_breton');
+    expect(await style()).toBe('phare_breton'); // un seul style porté à la fois
+
+    const retire = boutiqueReponseSchema.parse((await poster('/equip', { sku: null })).json());
+    expect(retire.items.map((o) => o.equipped)).toEqual([false, false]);
+    expect(await style()).toBeNull();
+    expect(
+      boutiqueReponseSchema.parse((await poster('/equip', { sku: 'skin_tour_eiffel' })).json()).items[0]?.equipped,
+    ).toBe(true);
+    expect(await style()).toBe('tour_eiffel');
+    expect((await poster('/equip', { sku: 'boost_revenu_10_24h' })).json().error.code).toBe('SHOP_ITEM_UNAVAILABLE');
+    expect(boutiqueReponseSchema.parse(await lire('/shop/items')).items[0]?.equipped).toBe(true);
+  });
 });

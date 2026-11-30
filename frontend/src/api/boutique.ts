@@ -36,7 +36,23 @@ export function useAchatBoutique() {
   return useMutation({
     mutationFn: ({ sku, currency, cle }: { sku: string; currency: 'gems' | 'cash'; cle: string }) =>
       envoyerJson<AchatBoutiqueReponse>('/api/v1/shop/purchase', 'POST', { sku, currency }, { cle }),
-    onSuccess: (reponse) => apres(client, reponse),
+    onSuccess: (reponse) =>
+      Promise.all([
+        apres(client, reponse),
+        reponse.item.kind === 'marker_skin' ? client.invalidateQueries({ queryKey: ['carte', 'communes'] }) : null,
+      ]),
+  });
+}
+
+/** Porter un de mes styles (ou aucun : `null`). La carte est relue : le contour change. */
+export function useEquiper() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (sku: string | null) => envoyerJson<BoutiqueReponse>('/api/v1/shop/equip', 'POST', { sku }),
+    onSuccess: (reponse) => {
+      client.setQueryData(CLE_BOUTIQUE, reponse);
+      return client.invalidateQueries({ queryKey: ['carte', 'communes'] });
+    },
   });
 }
 
