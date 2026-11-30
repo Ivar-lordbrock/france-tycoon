@@ -22,6 +22,7 @@ describe('dashboard /admin : boutique', () => {
   it('l’admin met un objet en vente et change son prix ; le modérateur lit seulement ; tout est audité', async () => {
     const { app, chef, modo, alice } = await partie();
     expect((await appel(app, alice.cookie, 'GET', 'admin/shop')).statusCode).toBe(403);
+    app.db.exec('UPDATE shop_items SET is_active = 0'); // repartir de la boutique fermée (025 l'ouvre)
     const vue = boutiqueAdminReponseSchema.parse((await appel(app, modo.cookie, 'GET', 'admin/shop')).json());
     expect(vue.items.every((o) => !o.isActive && o.sold === 0)).toBe(true);
     expect(vue.festivals).toEqual({ count: 0, gems: 0 });

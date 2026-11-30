@@ -181,7 +181,7 @@ LIMIT 3000;
 
 ### Rétention
 
-**`tutorials`** + **`user_tutorial_steps`** — 13 étapes (3 ajoutées par la migration 023) ; chacune dit quel élément mettre en avant (`ui_anchor`), quel événement la valide (`completion_event`) et qui la valide (`server` pour les actions de jeu, `client` pour « j'ai zoomé »).
+**`tutorials`** + **`user_tutorial_steps`** — 14 étapes (3 ajoutées par la migration 023, 1 par la 025) ; chacune dit quel élément mettre en avant (`ui_anchor`), quel événement la valide (`completion_event`) et qui la valide (`server` pour les actions de jeu, `client` pour « j'ai zoomé »).
 
 **`daily_quests`** (catalogue) + **`user_quests`** — 3 quêtes par joueur et par jour (`slot` 1 = facile, 2 = moyenne, 3 = difficile). La récompense est figée au tirage. Contraintes : une quête ne sort pas deux fois le même jour, pas de 4ᵉ quête, pas de réclamation avant d'avoir fini. `seen_refs` (migration 006) : ce qui a déjà compté pour la quête (commune, zone, heure d'encaissement), en tableau JSON. Une quête réussie écrit un message `kind = 'quest_completed'` (`contenuQueteTermineeSchema`, shared/src/api/notifications.ts).
 
@@ -191,7 +191,7 @@ LIMIT 3000;
 
 ### Boutique et monétisation
 
-- **`shop_items`** : skins de marqueurs, 2ᵉ file de construction, boost de revenus temporaire, emplacement de territoire. La boutique est fermée tant qu'aucun objet n'a `is_active = 1` (`backend/src/modules/boutique/`). Les objets « de puissance » ont aussi un prix en cash.
+- **`shop_items`** : skins de marqueurs, 2ᵉ file de construction, boost de revenus temporaire, emplacement de territoire. La boutique est fermée tant qu'aucun objet n'a `is_active = 1` (`backend/src/modules/boutique/`) ; la migration 025 met les 6 objets en vente. Les objets « de puissance » ont aussi un prix en cash.
 - **`user_items`** : objets achetés (`source = 'shop'`), `expires_at` pour les boosts, `is_equipped` pour les skins. Un boost de revenu compte comme un événement réservé au joueur dans son calendrier des réglages (`reglages/calendrier.ts`, `income_pct` de l'effet) : il entre dans ses revenus de `acquired_at` à `expires_at`.
 - **`territory_festivals`** (migration 024) : fêtes locales payées en gemmes. Une à la fois par commune ; `income_pct` est figé à l'achat (30, ou 45 en haute saison) et le revenu de la commune monte de ce % entre `starts_at` et `ends_at`, pour l'organisateur seulement (`user_id`), tant qu'il la possède.
 - **`payment_orders`** : commandes Stripe (V2). Le webhook Stripe créditera les gemmes via `wallet.apply(..., reason: 'gems_purchase')`.

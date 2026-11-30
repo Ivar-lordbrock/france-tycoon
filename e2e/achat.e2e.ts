@@ -84,15 +84,11 @@ test('un nouveau joueur se connecte et achète une commune', async ({ page }) =>
   await expect(page.locator('.nom-commune', { hasText: 'Testville' })).toBeVisible();
   await page.screenshot({ path: 'test-results/noms-communes.png' });
 
-  // Boutique (docs/05, 5.8) : fermée en ligne. Ici on met le boost et un style en vente et on donne 110 gemmes, dans la base
-  // de l'essai ; elle est refermée à la fin, quoi qu'il arrive.
+  // Boutique (docs/05, 5.8) : ouverte (025). On donne 110 gemmes dans la base de l'essai.
   const db = ouvrirBase(join(tmpdir(), 'france-tycoon-e2e.sqlite'));
   try {
     const gemmes = db
       .transaction(() => {
-        db.prepare(
-          "UPDATE shop_items SET is_active = 1 WHERE sku IN ('boost_revenu_10_24h', 'skin_tour_eiffel')",
-        ).run();
         const id = db.prepare("SELECT id FROM users WHERE pseudo = 'Robot Essai'").pluck().get() as number;
         return wallet.apply(db, { userId: id, currency: 'gems', amount: 110, reason: 'admin_adjustment' }).balance;
       })
@@ -118,14 +114,17 @@ test('un nouveau joueur se connecte et achète une commune', async ({ page }) =>
 
     // Un style : porté tout de suite, le nom de mes communes change sur la carte.
     await page.getByRole('button', { name: /ouvrir la boutique$/ }).click();
-    await boutique.getByRole('button', { name: '50 gemmes' }).click();
+    await boutique
+      .getByRole('listitem')
+      .filter({ hasText: 'Tour Eiffel' })
+      .getByRole('button', { name: '50 gemmes' })
+      .click();
     await boutique.getByRole('button', { name: 'Acheter', exact: true }).click();
     await expect(boutique.getByText('Porté sur la carte')).toBeVisible();
     await page.getByRole('button', { name: 'Fermer la fenêtre' }).click();
     await expect(page.locator('.nom-commune.style-tour_eiffel', { hasText: 'Testville' })).toBeVisible();
     await page.screenshot({ path: 'test-results/style.png' });
   } finally {
-    db.prepare("UPDATE shop_items SET is_active = 0 WHERE sku IN ('boost_revenu_10_24h', 'skin_tour_eiffel')").run();
     fermerBase(db);
   }
 });

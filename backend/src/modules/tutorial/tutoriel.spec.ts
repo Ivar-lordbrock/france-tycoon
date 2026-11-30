@@ -9,9 +9,9 @@ import { appDeTest, baseDeTest, connecter } from '../../outils-test/base.ts';
 import { insererCommunes } from '../../outils-test/communes.ts';
 
 // Tutoriel en temps simulé (docs/05-equilibrage.md, 5.7 ; docs/04, « Quêtes et tutoriel »).
-// 13 étapes ; récompenses : 5 000 ₮ (5, premier achat), 2 000 ₮ (7, encaisser), 3 000 ₮ et 5 💎 (10, classement).
+// 14 étapes ; récompenses : 5 000 ₮ (5, premier achat), 2 000 ₮ (7, encaisser), 3 000 ₮ et 5 💎 (10, classement).
 
-// Ordre de la migration 007 : la boucle de jeu d'abord, l'Outre-mer après les quêtes ; puis les nouveautés (023).
+// Ordre de la migration 007 : la boucle de jeu d'abord, l'Outre-mer après les quêtes ; puis les nouveautés (023, 025).
 const ETAPES_CLIENT = [
   'bienvenue',
   'explorer_carte',
@@ -22,6 +22,7 @@ const ETAPES_CLIENT = [
   'saisons',
   'communautes',
   'regrouper',
+  'boutique',
 ];
 
 afterEach(() => {
@@ -61,7 +62,7 @@ async function partie() {
 }
 
 describe('GET /tutorial', () => {
-  it('les 13 étapes dans l’ordre, rien de fait ; 10 000 ₮ et 5 💎 en tout', async () => {
+  it('les 14 étapes dans l’ordre, rien de fait ; 10 000 ₮ et 5 💎 en tout', async () => {
     const p = await partie();
 
     const reponse = await p.requete('GET', '/tutorial');
@@ -70,7 +71,7 @@ describe('GET /tutorial', () => {
     expect(reponse.headers['cache-control']).toBe('private, no-store');
     expect(t.completedAt).toBeNull();
     expect(t.skipped).toBe(false);
-    expect(t.steps.map((s) => s.position)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+    expect(t.steps.map((s) => s.position)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
     expect(t.steps.every((s) => s.completedAt === null)).toBe(true);
     expect(t.steps.filter((s) => s.validatedBy === 'client').map((s) => s.key)).toEqual(ETAPES_CLIENT);
     expect(t.steps.reduce((somme, s) => somme + s.rewardCash, 0)).toBe(10_000);
@@ -162,7 +163,7 @@ describe('étapes validées par le serveur', () => {
     expect((await p.tutoriel()).completedAt).toBeNull();
   });
 
-  it('les 13 étapes faites : tutoriel fini, 10 000 ₮ et 5 💎 versés', async () => {
+  it('les 14 étapes faites : tutoriel fini, 10 000 ₮ et 5 💎 versés', async () => {
     const p = await partie();
     for (const cle of ETAPES_CLIENT) expect((await p.completer(cle)).statusCode).toBe(200);
     await p.requete('POST', '/territories/01001/buy');

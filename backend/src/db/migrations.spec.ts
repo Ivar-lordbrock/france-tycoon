@@ -50,8 +50,9 @@ describe('exécuteur de migrations', () => {
       '022_communautes.sql',
       '023_tuto_communautes.sql',
       '024_fetes_locales.sql',
+      '025_boutique_ouverte.sql',
     ]);
-    expect(versionDuSchema(db)).toBe('024');
+    expect(versionDuSchema(db)).toBe('025');
     expect(db.prepare('SELECT count(*) FROM building_types').pluck().get()).toBe(7);
     const traces = db.prepare('SELECT version, name, length(checksum) AS l FROM schema_migrations').all();
     expect(traces).toEqual([
@@ -79,6 +80,7 @@ describe('exécuteur de migrations', () => {
       { version: '022', name: '022_communautes.sql', l: 64 },
       { version: '023', name: '023_tuto_communautes.sql', l: 64 },
       { version: '024', name: '024_fetes_locales.sql', l: 64 },
+      { version: '025', name: '025_boutique_ouverte.sql', l: 64 },
     ]);
   });
 
@@ -173,7 +175,8 @@ describe('exécuteur de migrations', () => {
     db.exec(`INSERT INTO user_tutorial_steps (user_id, tutorial_id)
       SELECT 1, id FROM tutorials UNION ALL SELECT 3, id FROM tutorials WHERE position = 1`);
 
-    appliquerMigrations(db);
+    const jusqua023 = lireMigrations().filter((m) => m.name < '024');
+    appliquerMigrations(db, dossierMigrations(Object.fromEntries(jusqua023.map((m) => [m.name, m.sql]))));
 
     expect(db.prepare('SELECT step_key FROM tutorials WHERE position > 10 ORDER BY position').pluck().all()).toEqual([
       'saisons',
@@ -200,6 +203,32 @@ describe('exécuteur de migrations', () => {
       .all() as { u: number; payload: string }[];
     expect(annonces.map((a) => a.u)).toEqual([1, 2, 3]);
     expect(JSON.parse(annonces[0]?.payload ?? '{}').message).toMatch(/^Nouveau : les communautés de communes/);
+  });
+
+  it('025 ouvre la boutique, reprend le tutoriel à l’étape « boutique » et l’annonce', () => {
+    const avant025 = lireMigrations().filter((m) => m.name < '025');
+    const db = ouvrirBase(':memory:');
+    appliquerMigrations(db, dossierMigrations(Object.fromEntries(avant025.map((m) => [m.name, m.sql]))));
+    // Alice a fini le tutoriel (13 étapes), Bruno en est à l'étape 1.
+    db.exec(`INSERT INTO users (google_id, email, pseudo, status, tutorial_completed_at) VALUES
+      ('g1', 'a@exemple.fr', 'Alice', 'active', 100), ('g2', 'b@exemple.fr', 'Bruno', 'active', NULL)`);
+    db.exec(`INSERT INTO user_tutorial_steps (user_id, tutorial_id)
+      SELECT 1, id FROM tutorials UNION ALL SELECT 2, id FROM tutorials WHERE position = 1`);
+
+    appliquerMigrations(db);
+
+    expect(db.prepare('SELECT count(*) FROM shop_items WHERE is_active = 0').pluck().get()).toBe(0);
+    expect(db.prepare('SELECT step_key FROM tutorials WHERE position = 14').pluck().get()).toBe('boutique');
+    const joueurs = db
+      .prepare(`SELECT tutorial_completed_at AS fini,
+        (SELECT count(*) FROM user_tutorial_steps AS s WHERE s.user_id = u.id) AS faites FROM users AS u ORDER BY id`)
+      .all();
+    expect(joueurs).toEqual([
+      { fini: null, faites: 13 },
+      { fini: null, faites: 1 },
+    ]);
+    expect(db.prepare("SELECT count(*) FROM notifications WHERE kind = 'announcement'").pluck().get()).toBe(2);
+    expect(db.prepare("SELECT status FROM roadmap_features WHERE code = 'gemmes'").pluck().get()).toBe('released');
   });
 
   it('003 donne un territoire de plus aux joueurs déjà inscrits (4 au départ)', () => {
