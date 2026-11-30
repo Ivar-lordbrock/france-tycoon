@@ -59,6 +59,8 @@ export const proprietesCommuneCarteSchema = z.object({
   ownerPseudo: z.string().nullable(),
   /** Nom de la communauté de communes, `null` hors communauté. */
   community: z.string().nullable(),
+  /** Style porté par le propriétaire (boutique : `tour_eiffel`, `phare_breton`, `case_creole`), sinon `null`. */
+  skin: z.string().nullable(),
 });
 export type ProprietesCommuneCarte = z.infer<typeof proprietesCommuneCarteSchema>;
 

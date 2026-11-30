@@ -1,8 +1,9 @@
 import type { MoiReponse, ObjetBoutique } from '@france-tycoon/shared';
 import { useState } from 'react';
-import { useAchatBoutique, useBoutique } from '../api/boutique.ts';
+import { useAchatBoutique, useBoutique, useEquiper } from '../api/boutique.ts';
 import { messageErreur, nouvelleCle } from '../api/client.ts';
 import { useMaintenant } from '../etat/horloge.ts';
+import { STYLES_CARTE } from '../map/style.ts';
 import { effetObjet, etatObjet, gemmes } from '../panels/boutique-texte.ts';
 import { Confirmer, petitBouton } from '../panels/Confirmer.tsx';
 import { tycoons } from '../panels/fiche-texte.ts';
@@ -13,6 +14,7 @@ type Choix = { sku: string; currency: 'gems' | 'cash'; cle: string } | null;
 export function Boutique({ id, moi }: { id: string; moi: MoiReponse }) {
   const { data: objets } = useBoutique();
   const acheter = useAchatBoutique();
+  const equiper = useEquiper();
   const maintenant = useMaintenant(30_000);
   const [choix, setChoix] = useState<Choix>(null);
 
@@ -31,7 +33,10 @@ export function Boutique({ id, moi }: { id: string; moi: MoiReponse }) {
           const ouvert = choix?.sku === o.sku ? choix : null;
           return (
             <li key={o.sku} className="rounded-2xl px-3 py-2.5">
-              <p className="font-semibold">{o.name}</p>
+              <p className="flex items-center gap-2 font-semibold">
+                {o.skin && <ApercuStyle skin={o.skin} />}
+                {o.name}
+              </p>
               <p className="text-sm text-ardoise">{effetObjet(o)}</p>
               {ouvert ? (
                 <div className="mt-2">
@@ -50,6 +55,18 @@ export function Boutique({ id, moi }: { id: string; moi: MoiReponse }) {
                     onAnnuler={() => setChoix(null)}
                     onValider={() => acheter.mutate(ouvert, { onSuccess: () => setChoix(null) })}
                   />
+                </div>
+              ) : o.kind === 'marker_skin' && o.owned > 0 ? (
+                <div className="mt-2 flex items-center gap-2">
+                  {o.equipped && <span className="text-sm font-semibold text-succes">Porté sur la carte</span>}
+                  <button
+                    type="button"
+                    onClick={() => equiper.mutate(o.equipped ? null : o.sku)}
+                    disabled={equiper.isPending}
+                    className={`${petitBouton} border border-encre/15 hover:bg-brume`}
+                  >
+                    {o.equipped ? 'Retirer' : 'Porter'}
+                  </button>
                 </div>
               ) : etat ? (
                 <p className="mt-1.5 text-sm font-semibold text-succes">{etat}</p>
@@ -82,5 +99,18 @@ export function Boutique({ id, moi }: { id: string; moi: MoiReponse }) {
         2 dernières heures (Mes communes). Les gemmes se gagnent avec les quêtes du jour.
       </p>
     </div>
+  );
+}
+
+/** Petit carré au contour du style, comme sur la carte. */
+function ApercuStyle({ skin }: { skin: string }) {
+  const s = STYLES_CARTE[skin];
+  if (!s) return null;
+  return (
+    <span
+      aria-hidden="true"
+      className="size-5 shrink-0 rounded-md border-[3px] bg-white/10"
+      style={{ borderColor: s.couleur, borderStyle: s.bordure }}
+    />
   );
 }

@@ -17,6 +17,7 @@ interface LigneCommune {
   ownerColor: string | null;
   ownerPseudo: string | null;
   community: string | null;
+  skin: string | null;
   geometry: string;
 }
 
@@ -67,6 +68,8 @@ export function creerRequetesCarte(db: Base) {
         u.marker_color AS ownerColor,
         u.pseudo AS ownerPseudo,
         c.name AS community,
+        (SELECT json_extract(si.effect, '$.skin') FROM user_items AS ui JOIN shop_items AS si ON si.id = ui.shop_item_id
+          WHERE ui.user_id = v.owner_id AND ui.is_equipped = 1 AND si.kind = 'marker_skin' LIMIT 1) AS skin,
         g.${colonne} AS geometry
       FROM visibles AS v
       JOIN territory_geometries AS g ON g.territory_id = v.id

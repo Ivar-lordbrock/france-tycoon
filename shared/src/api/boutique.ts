@@ -27,6 +27,10 @@ export const objetBoutiqueSchema = z.object({
   owned: entier.nonnegative(),
   /** Fin de l'effet en cours (boost), sinon `null`. */
   activeUntil: entier.nullable(),
+  /** Style sur la carte (`marker_skin`) : `tour_eiffel`, `phare_breton`, `case_creole` ; sinon `null`. */
+  skin: z.string().nullable(),
+  /** Style porté en ce moment (un seul à la fois). */
+  equipped: z.boolean(),
 });
 export type ObjetBoutique = z.infer<typeof objetBoutiqueSchema>;
 
@@ -49,6 +53,11 @@ export const accelerationCorpsSchema = z.object({ buildingId: entier.positive() 
 export type AccelerationCorps = z.infer<typeof accelerationCorpsSchema>;
 export const portefeuilleReponseSchema = z.object({ wallet: portefeuilleSchema });
 export type PortefeuilleReponse = z.infer<typeof portefeuilleReponseSchema>;
+
+// POST /shop/equip — porter un de mes styles sur la carte, ou aucun (`null`)
+
+export const equiperCorpsSchema = z.object({ sku: z.string().min(1).max(64).nullable() });
+export type EquiperCorps = z.infer<typeof equiperCorpsSchema>;
 
 export const achatBoutiqueReponseSchema = z.object({ item: objetBoutiqueSchema, wallet: portefeuilleSchema });
 export type AchatBoutiqueReponse = z.infer<typeof achatBoutiqueReponseSchema>;

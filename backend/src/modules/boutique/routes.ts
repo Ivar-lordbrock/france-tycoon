@@ -3,6 +3,7 @@ import {
   achatBoutiqueCorpsSchema,
   achatBoutiqueReponseSchema,
   boutiqueReponseSchema,
+  equiperCorpsSchema,
   feteCorpsSchema,
   portefeuilleReponseSchema,
 } from '@france-tycoon/shared';
@@ -29,6 +30,10 @@ export const routesBoutique: FastifyPluginAsyncZod = async (app) => {
       return boutique.acheter(moi, req.body.sku, req.body.currency, maintenant(), cleIdempotence(req, 'boutique', moi));
     },
   );
+
+  app.post('/equip', { schema: { body: equiperCorpsSchema, response: { 200: boutiqueReponseSchema } } }, (req) => ({
+    items: boutique.equiper(exigerJoueur(req), req.body.sku, maintenant()),
+  }));
 
   app.post('/festival', { schema: { body: feteCorpsSchema, response: { 200: portefeuilleReponseSchema } } }, (req) => {
     const moi = exigerJoueur(req);
