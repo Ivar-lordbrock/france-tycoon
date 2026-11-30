@@ -1,6 +1,7 @@
 import { type MoiReponse, PSEUDO_MAX, pseudoSchema, signalerCorpsSchema } from '@france-tycoon/shared';
 import { type FormEvent, useId, useState } from 'react';
 import { useCashEnDirect } from '../api/batiments.ts';
+import { useBoutiqueOuverte } from '../api/boutique.ts';
 import { messageErreur } from '../api/client.ts';
 import {
   useConfigConnexion,
@@ -169,6 +170,9 @@ function Ressources({ moi }: { moi: MoiReponse }) {
   const cash = useCashEnDirect() ?? moi.wallet.cash;
   const enAttente = cash - moi.wallet.cash;
   const encaisser = useEncaisser();
+  const boutique = useBoutiqueOuverte();
+  const volet = useCarte((etat) => etat.volet);
+  const basculerVolet = useCarte((etat) => etat.basculerVolet);
 
   return (
     <section
@@ -193,9 +197,26 @@ function Ressources({ moi }: { moi: MoiReponse }) {
         </div>
         <div className="px-2.5 max-md:px-1.5">
           <dt className="sr-only">Gemmes</dt>
-          <dd className="flex items-center gap-1.5 text-[#c4b5fd]">
-            <Icone nom="gemme" className="size-[17px]" />
-            {entier(moi.wallet.gems)}
+          <dd className="text-[#c4b5fd]">
+            {/* Boutique ouverte : les gemmes ouvrent sa fenêtre. */}
+            {boutique ? (
+              <button
+                type="button"
+                onClick={() => basculerVolet('boutique')}
+                aria-expanded={volet === 'boutique'}
+                aria-controls="fenetre"
+                aria-label={`${entier(moi.wallet.gems)} gemmes : ouvrir la boutique`}
+                className="-mx-1.5 flex items-center gap-1.5 rounded-xl px-1.5 py-1 hover:bg-white/10"
+              >
+                <Icone nom="gemme" className="size-[17px]" />
+                {entier(moi.wallet.gems)}
+              </button>
+            ) : (
+              <span className="flex items-center gap-1.5">
+                <Icone nom="gemme" className="size-[17px]" />
+                {entier(moi.wallet.gems)}
+              </span>
+            )}
           </dd>
         </div>
       </dl>

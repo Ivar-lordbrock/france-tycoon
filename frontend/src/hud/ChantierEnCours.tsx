@@ -1,10 +1,16 @@
 import type { Chantier, FileConstruction } from '@france-tycoon/shared';
+import { ACCELERATION_MAX_S, prixAcceleration } from '@france-tycoon/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useFileChantiers } from '../api/batiments.ts';
+import { useAccelerer, useBoutiqueOuverte } from '../api/boutique.ts';
+import { messageErreur, nouvelleCle } from '../api/client.ts';
+import { useMoi } from '../api/compte.ts';
 import { useMaintenant } from '../etat/horloge.ts';
 import { allerALaCommune } from '../panels/aller-a-la-commune.ts';
 import { avancement, minuteur } from '../panels/batiments-texte.ts';
+import { gemmes } from '../panels/boutique-texte.ts';
+import { Confirmer, petitBouton } from '../panels/Confirmer.tsx';
 
 /** Quand un chantier quitte la file (fini ou arrêté), le profil (revenu, résumé) et sa fiche sont relus. */
 function useSuiviChantiers(file: FileConstruction | undefined) {
@@ -51,7 +57,7 @@ export function ChantierEnCours({ possede, onChoisi }: { possede: number; onChoi
       {file.works.map((w) => {
         const restant = w.endsAt - maintenant;
         return (
-          <li key={w.buildingId}>
+          <li key={w.buildingId} className="flex flex-col">
             <button
               type="button"
               onClick={() => {
@@ -78,9 +84,55 @@ export function ChantierEnCours({ possede, onChoisi }: { possede: number; onChoi
                 />
               </span>
             </button>
+            <Accelerer buildingId={w.buildingId} restant={restant} />
           </li>
         );
       })}
     </ul>
+  );
+}
+
+/** Boutique ouverte, 2 dernières heures d'un chantier : le finir tout de suite (le prix n'est qu'un aperçu). */
+function Accelerer({ buildingId, restant }: { buildingId: number; restant: number }) {
+  const ouverte = useBoutiqueOuverte();
+  const { data: moi } = useMoi();
+  const accelerer = useAccelerer();
+  const [cle, setCle] = useState<string | null>(null);
+  if (!ouverte || !moi || restant <= 0 || restant > ACCELERATION_MAX_S) return null;
+  const prix = prixAcceleration(restant);
+
+  if (cle) {
+    return (
+      <div className="px-3 pb-2">
+        <Confirmer
+          titre="Finir ce chantier tout de suite ?"
+          lignes={[
+            ['Prix', gemmes(prix)],
+            ['Il te restera', gemmes(moi.wallet.gems - prix)],
+          ]}
+          note="1 gemme par tranche de 10 minutes qui reste."
+          annuler="Annuler"
+          valider={accelerer.isPending ? 'Chantier…' : 'Finir'}
+          focusSur="valider"
+          occupe={accelerer.isPending}
+          erreur={accelerer.isError ? messageErreur(accelerer.error) : null}
+          onAnnuler={() => setCle(null)}
+          onValider={() => accelerer.mutate({ buildingId, cle }, { onSuccess: () => setCle(null) })}
+        />
+      </div>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        accelerer.reset();
+        setCle(nouvelleCle());
+      }}
+      disabled={moi.wallet.gems < prix}
+      className={`${petitBouton} mx-3 mb-2 self-end border border-encre/15 tabular-nums hover:bg-brume`}
+    >
+      Finir maintenant · {gemmes(prix)}
+    </button>
   );
 }
