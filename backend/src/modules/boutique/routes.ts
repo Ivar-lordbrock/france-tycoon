@@ -2,6 +2,8 @@ import {
   accelerationCorpsSchema,
   achatBoutiqueCorpsSchema,
   achatBoutiqueReponseSchema,
+  blasonReponseSchema,
+  blasonSchema,
   boutiqueReponseSchema,
   equiperCorpsSchema,
   feteCorpsSchema,
@@ -37,7 +39,12 @@ export const routesBoutique: FastifyPluginAsyncZod = async (app) => {
 
   app.post('/festival', { schema: { body: feteCorpsSchema, response: { 200: portefeuilleReponseSchema } } }, (req) => {
     const moi = exigerJoueur(req);
-    return boutique.organiserFete(moi, req.body.insee, maintenant(), cleIdempotence(req, 'fete', moi));
+    return boutique.organiserFete(moi, req.body.insee, req.body.kind, maintenant(), cleIdempotence(req, 'fete', moi));
+  });
+
+  app.put('/coat-of-arms', { schema: { body: blasonSchema, response: { 200: blasonReponseSchema } } }, (req) => {
+    const moi = exigerJoueur(req);
+    return boutique.poserMonBlason(moi, req.body, maintenant(), cleIdempotence(req, 'blason', moi));
   });
 
   app.post(

@@ -189,7 +189,14 @@ En patrimoine, une OPA réussie coûte `0,5 × V_T` à l'attaquant et rapporte `
 - **Interdit** : payer une OPA ou une défense en gemmes, acheter un bouclier, finir un chantier contre des gemmes au-delà d'un petit plafond.
 - **Boutique (serveur, 30/11/2026)** : prix et effets dans `shop_items` ; boutique fermée tant qu'aucun objet n'est en vente. **Un seul boost à la fois** (un 2ᵉ est refusé tant que le 1ᵉʳ court) : +10 % sur R_J pendant 24 h, multiplié comme un événement de l'équipe. 2ᵉ file et emplacement : une seule fois chacun, en gemmes ou en ₮. Les gemmes dépensées sont journalisées (`shop_purchase`).
 - **Fête et accélération (30/11/2026)** : fête locale `FETE_PRIX_GEMMES` = 15 gemmes, `FETE_PCT` = +30 % sur le revenu de la commune (`FETE_PCT_HAUTE_SAISON` = +45 % si sa saison la fait monter), 24 h, une à la fois par commune, multipliée après la saison. Accélération d'un chantier : seulement s'il reste `ACCELERATION_MAX_S` = 2 h au plus, prix `⌈reste / 10 min⌉` gemmes (12 au plus).
-- **Styles de commune (30/11/2026)** : 50 gemmes, pour toujours, un seul porté à la fois. Pur style : le contour de mes communes change pour tous (Tour Eiffel bronze, Phare breton blanc en tirets, Case créole verte en pointillés ; le fond garde ma couleur), le nom écrit sur la carte aussi. Bouclier et OPA gardent leur contour. Titres de maire : pas encore (il faut une nouvelle sorte d'objet dans `shop_items`).
+- **Autres fêtes (30/11/2026, `FETES`, `pctFeteSorte`)**, toujours une fête à la fois par commune :
+  - grande fête : 25 gemmes, la fête locale pendant 48 h ;
+  - marché de Noël : 20 gemmes, 24 h, seulement la semaine d'hiver du jeu, `NOEL_PCT` = +35 % (`NOEL_PCT_MONTAGNE` = +50 % en montagne) ;
+  - fête intercommunale : 45 gemmes, 24 h, `FETE_PCT_INTERCOMMUNALE` = +20 % sur chaque commune de la communauté (5.14), refusée si une fête a déjà lieu dans l'une d'elles.
+- **Boost de 7 jours (030)** : 150 gemmes, +10 % pendant 7 jours. Un seul boost à la fois (24 h ou 7 jours), plafond `BOOST_MAX_PCT` inchangé.
+- **5 titres de plus (030)** : « Baron du bocage » 20 💎, « Duc des départementales » 30 💎, « Marquis du marché » 30 💎, « Préfet de cœur » 40 💎, « Châtelain des rocades » 40 💎.
+- **Blason du joueur (030)** : `BLASON_PRIX_GEMMES` = 40 gemmes la première fois, puis modifiable sans frais. Un écu : une forme (plein, coupé, parti, tranché, écartelé), deux couleurs, un dessin. Pur style : il s'affiche comme drapeau sur la fiche de mes communes, au classement et sur mon profil.
+- **Styles de commune (30/11/2026)** : 50 gemmes, pour toujours, un seul porté à la fois. Pur style : le contour de mes communes change pour tous (Tour Eiffel bronze, Phare breton blanc en tirets, Case créole verte en pointillés ; le fond garde ma couleur), le nom écrit sur la carte aussi. Bouclier et OPA gardent leur contour.
 - **Prix et vente à chaud** : les prix de `shop_items` et leur mise en vente se changent dans le dashboard (Live config, section Boutique), sans redéployer. Couper un objet le retire tout de suite ; tout retirer ferme la boutique (fête et accélération comprises).
 
 ## 5.9 Premier jour d'un joueur (contrôle de cohérence)
@@ -295,9 +302,8 @@ Un joueur regroupe **4 de ses communes qui se touchent** (`COMMUNES_PAR_COMMUNAU
 Une de mes communes avec celle d'un **autre joueur** (jamais deux des miennes). Choix de l'utilisateur (30/11/2026), fiche « Jumelage entre communes ».
 
 - **Effet** : un bonus de revenu pour chacune des deux communes, tant que le jumelage dure, **selon la distance** à vol d'oiseau entre leurs centres (`distanceKm`, `JUMELAGE_PALIERS`, `pctJumelage`) : **+10 %** à moins de 200 km, **+15 %** de 200 à 500 km, **+20 %** au-delà (outre-mer compris). Choix de l'utilisateur (30/11/2026) : aller loin rapporte plus. Le % est figé à la proposition. Il s'ajoute à la fête locale (5.8) : +30 % et +20 % donnent +50 %.
-- **Créneaux** : **1 jumelage par commune** (`JUMELAGES_PAR_COMMUNE`), proposé ou actif. Pas de limite par joueur.
+- **Créneaux** : **1 jumelage par commune au maximum** (`JUMELAGES_PAR_COMMUNE`), proposé ou actif, et rien ne permet d'en avoir plus (pas de bâtiment) : choix de l'utilisateur (30/11/2026). Un joueur a donc au plus autant de propositions en attente que de communes.
 - **Proposition** : depuis la fiche de la commune d'un autre joueur, je choisis une de mes communes. Il reçoit un message ; sur la fiche de sa commune, il accepte ou refuse. Je peux retirer ma proposition.
 - **Il tient à la commune** : si une des deux communes change de propriétaire (vente à l'État, OPA, inactivité, admin), le jumelage reste et l'autre garde son bonus. Le nouveau propriétaire reçoit un message : il le garde, ou le rompt sur la fiche. Une proposition en attente, elle, est annulée.
 - **Rompre** : chacun des deux propriétaires peut rompre (deux appuis : « Rompre », puis « Oui, rompre ») ; l'autre est prévenu.
 - **À l'écran** : en choisissant ma commune, je vois la distance et le bonus (« À 870 km : +20 % ») ; la fiche dit « Jumelée avec Brest (Bruno), à 870 km : +20 % de revenu ».
-- **Pas fait (plus tard)** : bâtiment qui donne plus de créneaux ; limite au nombre de propositions.

@@ -1,5 +1,6 @@
 export * from './api/admin.ts';
 export * from './api/auth.ts';
+export * from './api/blason.ts';
 export * from './api/boutique.ts';
 export * from './api/carte.ts';
 export * from './api/classement.ts';

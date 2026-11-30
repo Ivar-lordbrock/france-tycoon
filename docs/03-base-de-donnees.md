@@ -114,6 +114,7 @@ erDiagram
 **`users`** — un joueur = un compte Google.
 - Identité : `google_id` (le `sub` du jeton), `email`, `pseudo` (unique, insensible à la casse, 3–24 caractères), `avatar_url`.
 - Portefeuille : `cash ≥ 0`, `premium_currency ≥ 0` (la base refuse un solde négatif).
+- Blason (030) : `coat_of_arms`, JSON `{ partition, colors, charge }` (`blasonSchema`), `NULL` sans blason.
 - Limites : `max_territories` (1–12), `extra_territory_slots` (0–1, boutique V2), `build_queue_slots` (1–3), `rank_level`. `max_territories` est recalculé à chaque chantier fini (siège social : +1 par niveau, `buildings/limites.ts`). La création de compte écrit elle-même `max_territories = 4` et `build_queue_slots = 1` (`TERRITOIRES_DEPART`, `FILES_CONSTRUCTION_DEPART` de balance.ts) : la valeur par défaut de la colonne (3, migration 001) date d'avant l'étape 3 ; la migration 003 a donné +1 aux joueurs déjà inscrits.
 - Économie : `income_collected_at` (point de départ du calcul des revenus hors ligne), `income_remainder` (0 à 3 599 : la fraction de ₮ pas encore versée, en ₮ × secondes, migration 004), `net_worth` (patrimoine en cache pour le classement).
 - Capitale : `capital_moved_at` (NULL = jamais déplacée ; construire le siège ne compte pas comme un déplacement, migration 005). Prochain déplacement possible 7 jours après.

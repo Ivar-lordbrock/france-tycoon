@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { blasonSchema } from './blason.ts';
 import { chantierFiniNonLuSchema } from './economie.ts';
 
 // Routes /api/v1/auth et /api/v1/me (docs/04-api.md, « Authentification et profil »).
@@ -78,6 +79,8 @@ export const moiReponseSchema = z.object({
    * au plus récent). Les marquer comme lus : POST /me/notifications/read.
    */
   finishedWorks: z.array(chantierFiniNonLuSchema),
+  /** Mon blason (boutique, 5.8), `null` si je n'en ai pas encore. */
+  coatOfArms: blasonSchema.nullable(),
 });
 export type MoiReponse = z.infer<typeof moiReponseSchema>;
 

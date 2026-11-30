@@ -1,15 +1,18 @@
 import {
   ACCELERATION_MAX_S,
   type AchatBoutiqueReponse,
-  FETE_DUREE_S,
-  FETE_PRIX_GEMMES,
+  BLASON_PRIX_GEMMES,
+  type Blason,
+  type BlasonReponse,
+  FETES,
   type ObjetBoutique,
   type Portefeuille,
   type PortefeuilleReponse,
   type ProfilSaison,
-  pctFete,
+  pctFeteSorte,
   pctSaison,
   prixAcceleration,
+  type SorteFete,
   type SorteObjet,
   saisonDeLaSemaine,
   semaineParis,
@@ -90,8 +93,18 @@ export function creerBoutique(db: Base) {
   const encaisser = creerEncaisseur(db);
   const recalculerLimite = creerRecalculLimite(db);
   const ouverte = db.prepare<[], number>('SELECT 1 FROM shop_items WHERE is_active = 1 LIMIT 1').pluck();
-  const commune = db.prepare<[string], { id: number; ownerId: number | null; profil: ProfilSaison | null }>(
-    'SELECT id, owner_id AS ownerId, season_profile AS profil FROM territories WHERE insee_code = ?',
+  const commune = db.prepare<
+    [string],
+    { id: number; ownerId: number | null; profil: ProfilSaison | null; communityId: number | null }
+  >(
+    'SELECT id, owner_id AS ownerId, season_profile AS profil, community_id AS communityId FROM territories WHERE insee_code = ?',
+  );
+  const communaute = db.prepare<[number], { id: number; ownerId: number | null; profil: ProfilSaison | null }>(
+    'SELECT id, owner_id AS ownerId, season_profile AS profil FROM territories WHERE community_id = ? ORDER BY id',
+  );
+  const monBlason = db.prepare<[number], string | null>('SELECT coat_of_arms FROM users WHERE id = ?').pluck();
+  const poserBlason = db.prepare<[string, number]>(
+    'UPDATE users SET coat_of_arms = ?, updated_at = unixepoch() WHERE id = ?',
   );
   const feteEnCours = db
     .prepare<[number, number], number | null>(
@@ -121,12 +134,21 @@ export function creerBoutique(db: Base) {
 
   function catalogue(moi: number | null, maintenant: number): ObjetBoutique[] {
     const miens = new Map(moi === null ? [] : mesObjets.all(maintenant, moi).map((m) => [m.shopItemId, m]));
-    return objets.all().map(({ id, effect, ...o }) => ({
+    const liste = objets.all();
+    // Un effet à durée bloque toute sa famille : boost de 24 h en cours, le boost de 7 jours attend aussi.
+    const enCours = (sorte: SorteObjet): number | null => {
+      const fins = liste
+        .filter((x) => x.kind === sorte && x.durationSeconds !== null)
+        .map((x) => miens.get(x.id)?.activeUntil ?? null)
+        .filter((fin): fin is number => fin !== null);
+      return fins.length > 0 ? Math.max(...fins) : null;
+    };
+    return liste.map(({ id, effect, ...o }) => ({
       ...o,
       skin: o.kind === 'marker_skin' ? ((JSON.parse(effect) as Effet).skin ?? null) : null,
       title: o.kind === 'title' ? ((JSON.parse(effect) as Effet).title ?? null) : null,
       owned: miens.get(id)?.owned ?? 0,
-      activeUntil: miens.get(id)?.activeUntil ?? null,
+      activeUntil: o.durationSeconds !== null ? enCours(o.kind) : (miens.get(id)?.activeUntil ?? null),
       equipped: miens.get(id)?.equipped === 1,
     }));
   }
@@ -202,8 +224,17 @@ export function creerBoutique(db: Base) {
     return { item, wallet: wallet_ };
   }
 
-  /** POST /shop/festival : une fête dans une de mes communes, +30 % (+45 % en haute saison) pendant 24 h. */
-  function organiserFete(moi: number, insee: string, maintenant: number, cle?: string): PortefeuilleReponse {
+  /**
+   * POST /shop/festival : une fête dans une de mes communes (FETES), une à la fois par commune.
+   * L'intercommunale couvre toutes les communes de sa communauté ; le marché de Noël, seulement la semaine d'hiver.
+   */
+  function organiserFete(
+    moi: number,
+    insee: string,
+    sorte: SorteFete,
+    maintenant: number,
+    cle?: string,
+  ): PortefeuilleReponse {
     db.transaction(() => {
       exigerOuverte();
       encaisser(moi, maintenant); // encaisse d'abord : la fête ne compte qu'à partir de maintenant
@@ -211,25 +242,36 @@ export function creerBoutique(db: Base) {
       const c = commune.get(insee);
       if (!c) throw new ErreurMetier('TERRITORY_NOT_FOUND', 404, `Aucune commune française avec le code ${insee}.`);
       if (c.ownerId !== moi) throw new ErreurMetier('FORBIDDEN', 403, 'Cette commune n’est pas à toi.');
-      const fin = feteEnCours.get(c.id, maintenant);
-      if (fin) throw new ErreurMetier('SHOP_LIMIT_REACHED', 409, 'Une fête a déjà lieu ici.', { activeUntil: fin });
-      const saison = SAISONS_ACTIVES ? pctSaison(c.profil, saisonDeLaSemaine(semaineParis(maintenant))) : 100;
-      const id = ajouterFete.get(
-        c.id,
-        moi,
-        pctFete(saison),
-        maintenant,
-        maintenant + FETE_DUREE_S,
-        FETE_PRIX_GEMMES,
-      ) as number;
+      const saisonDuJeu = saisonDeLaSemaine(semaineParis(maintenant));
+      if (sorte === 'noel' && saisonDuJeu !== 'hiver') {
+        throw new ErreurMetier('SHOP_ITEM_UNAVAILABLE', 409, 'Le marché de Noël n’a lieu qu’en hiver.');
+      }
+      let lieux = [c];
+      if (sorte === 'intercommunale') {
+        if (c.communityId === null) {
+          throw new ErreurMetier('SHOP_ITEM_UNAVAILABLE', 409, 'Cette commune n’est pas dans une communauté.');
+        }
+        lieux = communaute.all(c.communityId).map((l) => ({ ...l, communityId: c.communityId }));
+      }
+      for (const l of lieux) {
+        const fin = feteEnCours.get(l.id, maintenant);
+        if (fin) throw new ErreurMetier('SHOP_LIMIT_REACHED', 409, 'Une fête a déjà lieu ici.', { activeUntil: fin });
+      }
+      const { prix, dureeS } = FETES[sorte];
+      // Le prix est noté sur la première commune, 0 sur les autres : une seule vente.
+      const ids = lieux.map((l, i) => {
+        const saison = SAISONS_ACTIVES ? pctSaison(l.profil, saisonDuJeu) : 100;
+        const pct = pctFeteSorte(sorte, saison, l.profil);
+        return ajouterFete.get(l.id, moi, pct, maintenant, maintenant + dureeS, i === 0 ? prix : 0) as number;
+      });
       wallet.apply(db, {
         userId: moi,
         currency: 'gems',
-        amount: -FETE_PRIX_GEMMES,
+        amount: -prix,
         reason: 'shop_purchase',
-        ref: { type: 'territory_festival', id },
+        ref: { type: 'territory_festival', id: ids[0] ?? 0 },
         idempotencyKey: cle,
-        metadata: { insee },
+        metadata: { insee, festival: sorte },
       });
     }).immediate();
     return { wallet: lirePortefeuille(moi) };
@@ -271,5 +313,27 @@ export function creerBoutique(db: Base) {
     return { wallet: lirePortefeuille(moi) };
   }
 
-  return { catalogue, acheter, equiper, organiserFete, accelerer };
+  /** PUT /shop/coat-of-arms : mon blason, payé la première fois (boutique ouverte), modifiable ensuite sans frais. */
+  function poserMonBlason(moi: number, blason: Blason, maintenant: number, cle?: string): BlasonReponse {
+    db.transaction(() => {
+      if (mouvementDejaFait(db, cle)) return;
+      if (monBlason.get(moi) === null) {
+        exigerOuverte();
+        encaisser(moi, maintenant);
+        wallet.apply(db, {
+          userId: moi,
+          currency: 'gems',
+          amount: -BLASON_PRIX_GEMMES,
+          reason: 'shop_purchase',
+          ref: { type: 'user', id: moi },
+          idempotencyKey: cle,
+          metadata: { coatOfArms: true },
+        });
+      }
+      poserBlason.run(JSON.stringify(blason), moi);
+    }).immediate();
+    return { coatOfArms: blason, wallet: lirePortefeuille(moi) };
+  }
+
+  return { catalogue, acheter, equiper, organiserFete, accelerer, poserMonBlason };
 }

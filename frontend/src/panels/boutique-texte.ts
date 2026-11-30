@@ -1,4 +1,13 @@
-import type { ObjetBoutique } from '@france-tycoon/shared';
+import {
+  FETE_PCT,
+  FETE_PCT_HAUTE_SAISON,
+  FETE_PCT_INTERCOMMUNALE,
+  FETES,
+  NOEL_PCT,
+  NOEL_PCT_MONTAGNE,
+  type ObjetBoutique,
+  type SorteFete,
+} from '@france-tycoon/shared';
 import { entier } from './fiche-texte.ts';
 import { duree } from './territoires-texte.ts';
 
@@ -19,6 +28,26 @@ export function effetObjet(o: Pick<ObjetBoutique, 'kind' | 'durationSeconds'>): 
       return 'Un nouveau style pour tes communes sur la carte.';
     case 'title':
       return 'À côté de ton nom, au classement et sur ton profil.';
+  }
+}
+
+/** Le bouton d'une fête sur la fiche. */
+export function boutonFete(sorte: SorteFete): string {
+  const nom = sorte === 'locale' ? 'Organiser une fête' : sorte === 'longue' ? 'Grande fête (48 h)' : FETES[sorte].nom;
+  return `${nom} · ${gemmes(FETES[sorte].prix)}`;
+}
+
+/** Ce que fait une fête, en une phrase ; `communaute` : le nom de la communauté de la commune. */
+export function noteFete(sorte: SorteFete, communaute: string | null): string {
+  const pendant = duree(FETES[sorte].dureeS);
+  switch (sorte) {
+    case 'locale':
+    case 'longue':
+      return `+${FETE_PCT} % de revenu sur cette commune pendant ${pendant} (+${FETE_PCT_HAUTE_SAISON} % si c’est sa haute saison).`;
+    case 'noel':
+      return `+${NOEL_PCT} % de revenu sur cette commune pendant ${pendant} (+${NOEL_PCT_MONTAGNE} % en montagne). Seulement en hiver.`;
+    case 'intercommunale':
+      return `+${FETE_PCT_INTERCOMMUNALE} % de revenu sur chaque commune de ${communaute ?? 'la communauté'} pendant ${pendant}.`;
   }
 }
 

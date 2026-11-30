@@ -9,6 +9,7 @@ import {
   EFFETS_SAISONS_ACTIFS,
   jourParis,
   nouveauRang,
+  pctFeteSorte,
   pctSaison,
   primeProjet,
   prochainLundiParis,
@@ -136,6 +137,11 @@ describe('saisons (5.12)', () => {
     expect(pctSaison('rural', 'printemps')).toBe(120);
     expect(pctSaison('rural', 'automne')).toBe(120);
     expect(pctSaison(null, 'ete')).toBe(100);
+    expect(pctFeteSorte('locale', 150, 'littoral')).toBe(45);
+    expect(pctFeteSorte('longue', 100, null)).toBe(30);
+    expect(pctFeteSorte('noel', 150, 'montagne')).toBe(50);
+    expect(pctFeteSorte('noel', 90, 'littoral')).toBe(35);
+    expect(pctFeteSorte('intercommunale', 150, 'littoral')).toBe(20);
   });
 
   it('allumées (30/11/2026)', () => {
