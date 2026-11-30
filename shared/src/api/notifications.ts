@@ -104,6 +104,10 @@ export const contenuSignalementClosSchema = z.object({
 });
 export type ContenuSignalementClos = z.infer<typeof contenuSignalementClosSchema>;
 
+/** Annonce de l'équipe Kadastr à tous les joueurs (écrite par une migration, ex. 020). */
+export const contenuAnnonceSchema = z.object({ message: z.string() });
+export type ContenuAnnonce = z.infer<typeof contenuAnnonceSchema>;
+
 const message = { id: entier.positive(), createdAt: entier, readAt: entier.nullable() };
 
 const messageChantierFini = z.object({ ...message, kind: z.literal('building_done'), payload: chantierFiniSchema });
@@ -131,6 +135,7 @@ export const notificationSchema = z.discriminatedUnion('kind', [
   z.object({ ...message, kind: z.literal('gift_received'), payload: contenuCadeauSchema }),
   z.object({ ...message, kind: z.literal('report_closed'), payload: contenuSignalementClosSchema }),
   z.object({ ...message, kind: z.literal('project_completed'), payload: contenuProjetReussiSchema }),
+  z.object({ ...message, kind: z.literal('announcement'), payload: contenuAnnonceSchema }),
 ]);
 /** Un message du jeu (à ne pas confondre avec `Notification` du navigateur). */
 export type NotificationJeu = z.infer<typeof notificationSchema>;

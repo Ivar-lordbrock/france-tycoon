@@ -4,7 +4,6 @@ import {
   type AdminMoiReponse,
   adminMoiReponseSchema,
   aleaDeLaSemaine,
-  EFFETS_SAISONS_ACTIFS,
   type Grade,
   NOMS_SAISONS,
   type ProfilSaison,
@@ -20,7 +19,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { versionDuSchema } from '../../db/migrations.ts';
 import { ErreurMetier } from '../../erreurs.ts';
 import { exigerJoueur } from '../auth/requete.ts';
-import { creerLecteurRevenus, revenuDuJoueur } from '../income/revenus.ts';
+import { creerLecteurRevenus, revenuDuJoueur, SAISONS_ACTIVES } from '../income/revenus.ts';
 import { routesAdminJoueurs } from './joueurs.ts';
 import { routesAdminLive } from './live.ts';
 import { routesAdminReglages } from './reglages.ts';
@@ -238,7 +237,7 @@ function saisonDuMoment(now: number, profils: { profil: ProfilSaison; n: number 
     code,
     name: NOMS_SAISONS[code],
     endsAt: prochainLundiParis(now),
-    effectsActive: EFFETS_SAISONS_ACTIFS,
+    effectsActive: SAISONS_ACTIVES,
     profiles: { littoral: compte('littoral'), montagne: compte('montagne'), rural: compte('rural') },
     hazard: alea && { code: alea.alea.code, name: alea.alea.name, startsAt: alea.debut, endsAt: alea.fin },
   };

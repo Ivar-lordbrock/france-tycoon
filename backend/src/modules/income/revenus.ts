@@ -26,6 +26,12 @@ import { wallet } from '../wallet/wallet.ts';
 
 // Moteur des revenus passifs (docs/05-equilibrage.md, 5.3) : revenu par heure et encaissement par morceaux.
 
+/**
+ * Saisons et aléas (5.12, 5.13) : allumés, sauf `FT_SAISONS=off` dans l'environnement du serveur
+ * (coupure d'urgence ; les tests aussi, car ils tournent à l'heure réelle).
+ */
+export const SAISONS_ACTIVES = EFFETS_SAISONS_ACTIFS && process.env.FT_SAISONS !== 'off';
+
 /** Colonnes de `building_types` (alias `bt`) qui jouent sur le revenu, au format de `ParametresRevenu`. */
 export const COLONNES_REVENU = `bt.base_income_per_hour AS baseIncomePerHour, bt.income_growth AS incomeGrowth,
   bt.income_bonus_pct AS incomeBonusPct, bt.scales_with_territory AS scalesWithTerritory`;
@@ -81,13 +87,13 @@ export interface TerritoireRevenu {
 
 /**
  * R_J à l'instant `instant`, multiplié par le réglage des revenus en % (dashboard /admin ; 100 = normal).
- * `saisons` : chaque R_T ajusté à la saison de son profil (5.12) et à l'aléa en cours (5.13) ; coupé pendant la bêta.
+ * `saisons` : chaque R_T ajusté à la saison de son profil (5.12) et à l'aléa en cours (5.13).
  */
 export function revenuDuJoueur(
   territoires: readonly TerritoireRevenu[],
   instant: number,
   pct = 100,
-  saisons = EFFETS_SAISONS_ACTIFS,
+  saisons = SAISONS_ACTIVES,
 ): number {
   const saison = saisons ? saisonDeLaSemaine(semaineParis(instant)) : null;
   const alea = saisons ? aleaEnCours(instant) : null;
@@ -108,7 +114,7 @@ export function cumulDepuis(
   depuis: number,
   maintenant: number,
   reglages?: Calendrier,
-  saisons = EFFETS_SAISONS_ACTIFS,
+  saisons = SAISONS_ACTIVES,
 ): number {
   const fins = new Set<number>(reglages?.ruptures);
   // Saisons et aléas : le revenu change aussi à minuit (heure de Paris), le lundi ou au début et à la fin d'un aléa.
