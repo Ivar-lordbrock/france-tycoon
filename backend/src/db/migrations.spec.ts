@@ -46,8 +46,9 @@ describe('exécuteur de migrations', () => {
       '018_profils_saisons.sql',
       '019_mails_rappel.sql',
       '020_saisons_actives.sql',
+      '021_communes_voisines.sql',
     ]);
-    expect(versionDuSchema(db)).toBe('020');
+    expect(versionDuSchema(db)).toBe('021');
     expect(db.prepare('SELECT count(*) FROM building_types').pluck().get()).toBe(7);
     const traces = db.prepare('SELECT version, name, length(checksum) AS l FROM schema_migrations').all();
     expect(traces).toEqual([
@@ -71,6 +72,7 @@ describe('exécuteur de migrations', () => {
       { version: '018', name: '018_profils_saisons.sql', l: 64 },
       { version: '019', name: '019_mails_rappel.sql', l: 64 },
       { version: '020', name: '020_saisons_actives.sql', l: 64 },
+      { version: '021', name: '021_communes_voisines.sql', l: 64 },
     ]);
   });
 
@@ -112,6 +114,25 @@ describe('exécuteur de migrations', () => {
       '#2563eb',
       '#dc2626',
       '#123456',
+    ]);
+  });
+
+  it('021 range les communes limitrophes dans les deux sens', () => {
+    const avant021 = lireMigrations().filter((m) => m.name < '021');
+    const db = ouvrirBase(':memory:');
+    appliquerMigrations(db, dossierMigrations(Object.fromEntries(avant021.map((m) => [m.name, m.sql]))));
+    const inserer = db.prepare(`INSERT INTO territories (insee_code, name, department_code, region_type, zone_code,
+      population, area_km2, center_lat, center_lng, base_value, building_slots)
+      VALUES (?, ?, ?, 'metropole', 'MET', 1000, 10, 46, 2, 1000, 5)`);
+    inserer.run('75056', 'Paris', '75');
+    inserer.run('92012', 'Boulogne-Billancourt', '92');
+    inserer.run('29083', 'Île-de-Sein', '29');
+
+    appliquerMigrations(db);
+
+    expect(db.prepare('SELECT territory_id, neighbor_id FROM territory_neighbors ORDER BY 1').raw().all()).toEqual([
+      [1, 2],
+      [2, 1],
     ]);
   });
 
