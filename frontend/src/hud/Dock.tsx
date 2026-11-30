@@ -6,6 +6,7 @@ import { useQuetes } from '../api/quetes.ts';
 import { Profil } from '../compte/Compte.tsx';
 import { useCarte, type Volet } from '../etat/carte.ts';
 import { nomRang } from '../panels/classement-texte.ts';
+import { comptePlaces } from '../panels/fiche-texte.ts';
 import { MesTerritoires } from '../panels/MesTerritoires.tsx';
 import { SelecteurZones } from '../panels/SelecteurZones.tsx';
 import { CentreMessages } from './CentreMessages.tsx';
@@ -24,8 +25,8 @@ interface Onglet {
 }
 
 const ONGLETS: Onglet[] = [
-  { cle: 'communes', libelle: 'Communes', icone: 'hexagone' },
-  { cle: 'quetes', libelle: 'Quêtes', icone: 'drapeau', tuto: 'quests-button' },
+  { cle: 'communes', libelle: 'Communes', icone: 'hexagone', tuto: 'communes-button' },
+  { cle: 'quetes', libelle: 'Quêtes', icone: 'drapeau', tuto: 'quests-button saison' },
   { cle: 'messages', libelle: 'Messages', icone: 'cloche' },
   { cle: 'classement', libelle: 'Classement', icone: 'coupe', tuto: 'leaderboard-button' },
   { cle: 'zones', libelle: 'Zones', icone: 'globe', tuto: 'zone-selector', telephone: true },
@@ -123,7 +124,7 @@ export function Dock() {
 }
 
 function sousTitre(volet: Volet, moi: MoiReponse): string | null {
-  const territoires = `${moi.territories.owned} / ${moi.territories.max} territoires`;
+  const territoires = comptePlaces(moi.territories);
   if (volet === 'communes') return territoires;
   if (volet === 'profil') return `${nomRang(moi.rankLevel)}, ${territoires}`;
   return null;

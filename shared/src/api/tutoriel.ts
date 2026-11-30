@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { portefeuilleSchema } from './economie.ts';
 
 // Routes /tutorial de l'étape 5 (docs/04-api.md, « Quêtes et tutoriel »), règles dans docs/05 (5.7).
-// 10 étapes (table `tutorials`), 10 000 ₮ et 5 💎 au total, versés à l'achat, à l'encaissement et au classement.
+// 13 étapes (table `tutorials`), 10 000 ₮ et 5 💎 au total, versés à l'achat, à l'encaissement et au classement.
 
 const entier = z.number().int();
 
@@ -30,7 +30,7 @@ export type EtapeTutoriel = z.infer<typeof etapeTutorielSchema>;
 export const tutorielReponseSchema = z.object({
   /** Dans l'ordre de `position`. */
   steps: z.array(etapeTutorielSchema),
-  /** Les 10 étapes faites (`users.tutorial_completed_at`). */
+  /** Toutes les étapes faites (`users.tutorial_completed_at`). */
   completedAt: entier.nullable(),
   /** Le joueur a cliqué « Passer » : on ne lui montre plus le tutoriel. */
   skipped: z.boolean(),

@@ -9,7 +9,7 @@ import {
   OPA_RECUES_MAX,
   type Opa,
 } from '@france-tycoon/shared';
-import { tycoons } from './fiche-texte.ts';
+import { phraseLimite, tycoons } from './fiche-texte.ts';
 import { duree } from './territoires-texte.ts';
 
 // Textes des OPA (docs/05, 5.5). Les montants viennent du serveur (devis ou OPA figée) : rien n'est recalculé ici.
@@ -56,9 +56,7 @@ export function raisonOpa(code: CodeErreur, c: ContexteOpa): string | null {
     case 'TARGET_TOO_SMALL':
       return `Le patrimoine de ${pseudo} fait moins du quart du tien : vise un joueur de ta taille.`;
     case 'TERRITORY_LIMIT_REACHED':
-      return c.moi
-        ? `Tu as déjà ${c.moi.territories.owned} territoires sur ${c.moi.territories.max}.`
-        : 'Limite de territoires atteinte.';
+      return c.moi ? phraseLimite(c.moi.territories) : 'Limite de territoires atteinte.';
     case 'INSUFFICIENT_FUNDS': {
       const manque = c.offre - (c.moi?.wallet.cash ?? 0);
       return manque > 0 ? `Il te manque ${tycoons(manque)} pour l’offre (${tycoons(c.offre)}).` : 'Pas assez de cash.';

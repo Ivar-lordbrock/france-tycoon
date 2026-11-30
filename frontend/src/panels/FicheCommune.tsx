@@ -114,6 +114,7 @@ export function FicheCommune() {
           <p className="mt-1 text-sm text-ardoise">
             {lieu(fiche)}, {entier(fiche.population)} habitant{fiche.population > 1 ? 's' : ''}
           </p>
+          {fiche.community && <p className="mt-1 text-sm font-semibold">{fiche.community.name}</p>}
           <SaisonFiche fiche={fiche} />
         </div>
         {fermer}

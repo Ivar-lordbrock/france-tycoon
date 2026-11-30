@@ -75,6 +75,8 @@ export function styleCommune(
   };
 
   const style = { ...base, ...parEtat[p.state] };
+  // Communauté de communes : fond plus dense, le bloc se lit d'un coup d'œil.
+  if (p.community && (p.state === 'mine' || p.state === 'rival')) style.fillOpacity = (style.fillOpacity ?? 0) + 0.15;
   // Survol et choix gardent le fond de l'état : on voit toujours à qui est la commune.
   if (survolee) {
     style.fillOpacity = (style.fillOpacity ?? 0) + 0.15;
@@ -91,7 +93,7 @@ export function styleCommune(
 }
 
 /** Bulle au survol : le nom et à qui est la commune (sur la carte, « bouclier » ne vise que les rivaux). */
-export function bulleCommune({ name, state, ownerPseudo }: ProprietesCommuneCarte): string {
+export function bulleCommune({ name, state, ownerPseudo, community }: ProprietesCommuneCarte): string {
   const etat = {
     free: 'libre',
     mine: 'à toi',
@@ -99,5 +101,5 @@ export function bulleCommune({ name, state, ownerPseudo }: ProprietesCommuneCart
     shield: `à ${ownerPseudo}, sous bouclier`,
     takeover: 'OPA en cours',
   }[state];
-  return `${name} · ${etat}`;
+  return community ? `${name} · ${etat} · ${community}` : `${name} · ${etat}`;
 }

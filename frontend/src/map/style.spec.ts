@@ -8,12 +8,19 @@ const proprietes = (p: Partial<ProprietesCommuneCarte> = {}): ProprietesCommuneC
   state: 'free',
   ownerColor: null,
   ownerPseudo: null,
+  community: null,
   ...p,
 });
 
 describe('style des communes', () => {
   it('laisse une commune libre transparente, avec un trait fin', () => {
     expect(styleCommune(proprietes())).toMatchObject({ color: COULEURS.encre, weight: 0.8, fillOpacity: 0 });
+  });
+
+  it('remplit plus une commune en communauté de communes', () => {
+    const seule = styleCommune(proprietes({ state: 'mine', ownerColor: '#dc2626' }));
+    const groupee = styleCommune(proprietes({ state: 'mine', ownerColor: '#dc2626', community: 'CC de Lyon' }));
+    expect((groupee.fillOpacity ?? 0) - (seule.fillOpacity ?? 0)).toBeCloseTo(0.15);
   });
 
   it('éclaircit la couleur du joueur pour le fond sombre', () => {
@@ -66,5 +73,8 @@ describe('bulle des communes', () => {
       'Saint-Étienne · à Alice, sous bouclier',
     );
     expect(bulleCommune(proprietes({ state: 'takeover', ownerPseudo: 'Alice' }))).toBe('Saint-Étienne · OPA en cours');
+    expect(bulleCommune(proprietes({ state: 'mine', community: 'Communauté de communes de Lyon' }))).toBe(
+      'Saint-Étienne · à toi · Communauté de communes de Lyon',
+    );
   });
 });

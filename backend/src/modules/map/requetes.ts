@@ -16,6 +16,7 @@ interface LigneCommune {
   state: EtatTerritoire;
   ownerColor: string | null;
   ownerPseudo: string | null;
+  community: string | null;
   geometry: string;
 }
 
@@ -46,7 +47,7 @@ export function creerRequetesCarte(db: Base) {
       LigneCommune
     >(`
       WITH visibles AS (
-        SELECT t.id, t.insee_code, t.name, t.owner_id, t.shield_until, t.population
+        SELECT t.id, t.insee_code, t.name, t.owner_id, t.shield_until, t.population, t.community_id
         FROM territories_rtree AS r
         JOIN territories AS t ON t.id = r.id
         WHERE r.max_lng >= @ouest AND r.min_lng <= @est AND r.max_lat >= @sud AND r.min_lat <= @nord
@@ -65,10 +66,12 @@ export function creerRequetesCarte(db: Base) {
         END AS state,
         u.marker_color AS ownerColor,
         u.pseudo AS ownerPseudo,
+        c.name AS community,
         g.${colonne} AS geometry
       FROM visibles AS v
       JOIN territory_geometries AS g ON g.territory_id = v.id
       LEFT JOIN users AS u ON u.id = v.owner_id
+      LEFT JOIN communities AS c ON c.id = v.community_id
       ORDER BY v.population DESC`);
   const contoursBas = communesVisibles('geojson_low');
   const contoursHauts = communesVisibles('geojson_high');

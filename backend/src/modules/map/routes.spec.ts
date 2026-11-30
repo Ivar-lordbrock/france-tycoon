@@ -63,7 +63,14 @@ describe('GET /api/v1/map/territories', () => {
     expect(corps.features).toHaveLength(1);
     expect(corps.features[0]).toMatchObject({
       id: '42218',
-      properties: { insee: '42218', name: 'Saint-Étienne', state: 'free', ownerColor: null, ownerPseudo: null },
+      properties: {
+        insee: '42218',
+        name: 'Saint-Étienne',
+        state: 'free',
+        ownerColor: null,
+        ownerPseudo: null,
+        community: null,
+      },
       geometry: { type: 'Polygon' },
     });
     expect(corps.features[0]?.geometry.coordinates[0]).toHaveLength(5);
