@@ -51,8 +51,9 @@ describe('exécuteur de migrations', () => {
       '023_tuto_communautes.sql',
       '024_fetes_locales.sql',
       '025_boutique_ouverte.sql',
+      '026_boutique_sans_annonce.sql',
     ]);
-    expect(versionDuSchema(db)).toBe('025');
+    expect(versionDuSchema(db)).toBe('026');
     expect(db.prepare('SELECT count(*) FROM building_types').pluck().get()).toBe(7);
     const traces = db.prepare('SELECT version, name, length(checksum) AS l FROM schema_migrations').all();
     expect(traces).toEqual([
@@ -81,6 +82,7 @@ describe('exécuteur de migrations', () => {
       { version: '023', name: '023_tuto_communautes.sql', l: 64 },
       { version: '024', name: '024_fetes_locales.sql', l: 64 },
       { version: '025', name: '025_boutique_ouverte.sql', l: 64 },
+      { version: '026', name: '026_boutique_sans_annonce.sql', l: 64 },
     ]);
   });
 
@@ -205,7 +207,7 @@ describe('exécuteur de migrations', () => {
     expect(JSON.parse(annonces[0]?.payload ?? '{}').message).toMatch(/^Nouveau : les communautés de communes/);
   });
 
-  it('025 ouvre la boutique, reprend le tutoriel à l’étape « boutique » et l’annonce', () => {
+  it('025 ouvre la boutique, reprend le tutoriel à l’étape « boutique » et l’annonce ; 026 retire l’annonce', () => {
     const avant025 = lireMigrations().filter((m) => m.name < '025');
     const db = ouvrirBase(':memory:');
     appliquerMigrations(db, dossierMigrations(Object.fromEntries(avant025.map((m) => [m.name, m.sql]))));
@@ -215,7 +217,8 @@ describe('exécuteur de migrations', () => {
     db.exec(`INSERT INTO user_tutorial_steps (user_id, tutorial_id)
       SELECT 1, id FROM tutorials UNION ALL SELECT 2, id FROM tutorials WHERE position = 1`);
 
-    appliquerMigrations(db);
+    const jusqua025 = lireMigrations().filter((m) => m.name < '026');
+    appliquerMigrations(db, dossierMigrations(Object.fromEntries(jusqua025.map((m) => [m.name, m.sql]))));
 
     expect(db.prepare('SELECT count(*) FROM shop_items WHERE is_active = 0').pluck().get()).toBe(0);
     expect(db.prepare('SELECT step_key FROM tutorials WHERE position = 14').pluck().get()).toBe('boutique');
@@ -229,6 +232,11 @@ describe('exécuteur de migrations', () => {
     ]);
     expect(db.prepare("SELECT count(*) FROM notifications WHERE kind = 'announcement'").pluck().get()).toBe(2);
     expect(db.prepare("SELECT status FROM roadmap_features WHERE code = 'gemmes'").pluck().get()).toBe('released');
+
+    // 026 retire l'annonce (ouverture sans le dire), le reste ne bouge pas.
+    appliquerMigrations(db);
+    expect(db.prepare("SELECT count(*) FROM notifications WHERE kind = 'announcement'").pluck().get()).toBe(0);
+    expect(db.prepare('SELECT count(*) FROM shop_items WHERE is_active = 1').pluck().get()).toBe(6);
   });
 
   it('003 donne un territoire de plus aux joueurs déjà inscrits (4 au départ)', () => {
