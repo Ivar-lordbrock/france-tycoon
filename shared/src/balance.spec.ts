@@ -6,6 +6,7 @@ import {
   CAPITAL_DEPART,
   coutNiveau,
   DELAI_DEPLACEMENT_CAPITALE_S,
+  distanceKm,
   dureeChantier,
   emplacements,
   estUnBloc,
@@ -17,6 +18,7 @@ import {
   type ParametresBatiment,
   PLAFOND_HORS_LIGNE_S,
   partagerCumul,
+  pctJumelage,
   placesOccupees,
   prixVenteEtat,
   RANGS,
@@ -343,5 +345,16 @@ describe('communautés de communes (5.14)', () => {
     expect(placesOccupees(4, 0)).toBe(4);
     expect(placesOccupees(4, 1)).toBe(2);
     expect(placesOccupees(9, 2)).toBe(5);
+  });
+});
+
+describe('jumelage selon la distance (5.15)', () => {
+  it('Paris – Marseille : environ 660 km', () => {
+    expect(distanceKm({ lat: 48.8566, lng: 2.3522 }, { lat: 43.2965, lng: 5.3698 })).toBeCloseTo(661, -1);
+    expect(distanceKm({ lat: 45, lng: 4 }, { lat: 45, lng: 4 })).toBe(0);
+  });
+
+  it('+10 % sous 200 km, +15 % jusqu’à 500 km, +20 % au-delà', () => {
+    expect([0, 199, 200, 499, 500, 7_000].map(pctJumelage)).toEqual([10, 10, 15, 15, 20, 20]);
   });
 });

@@ -23,6 +23,8 @@ interface LigneTerritoire {
   used: number;
   communityId: number | null;
   communityName: string | null;
+  lat: number;
+  lng: number;
 }
 
 /** GET /me/territories : mes communes (capitale d'abord, puis dans l'ordre d'achat) et leurs chantiers. */
@@ -30,7 +32,7 @@ export function creerLecteurMesTerritoires(db: Base) {
   const territoires = db.prepare<[number], LigneTerritoire>(`
     SELECT t.id, t.insee_code AS insee, t.name, t.zone_code AS zone, t.base_value AS baseValue,
       t.fortification_value AS fortification, t.is_capital AS isCapital, t.shield_until AS shieldUntil,
-      t.building_slots AS slots, c.id AS communityId, c.name AS communityName,
+      t.building_slots AS slots, c.id AS communityId, c.name AS communityName, t.center_lat AS lat, t.center_lng AS lng,
       coalesce((SELECT sum(b.invested_cash) FROM buildings AS b WHERE b.territory_id = t.id), 0) AS invested,
       coalesce((
         SELECT sum(bt.slot_size) FROM buildings AS b JOIN building_types AS bt ON bt.id = b.building_type_id
@@ -71,6 +73,7 @@ export function creerLecteurMesTerritoires(db: Base) {
         works: parCommune.get(t.insee) ?? [],
         community: t.communityId !== null ? { id: t.communityId, name: t.communityName ?? '' } : null,
         neighbors: (parVoisine.get(t.insee) ?? []).map((v) => v.voisine),
+        center: { lat: t.lat, lng: t.lng },
       }),
     );
     const communautes = new Set(lignes.flatMap((t) => (t.communityId !== null ? [t.communityId] : []))).size;

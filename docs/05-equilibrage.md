@@ -294,9 +294,10 @@ Un joueur regroupe **4 de ses communes qui se touchent** (`COMMUNES_PAR_COMMUNAU
 
 Une de mes communes avec celle d'un **autre joueur** (jamais deux des miennes). Choix de l'utilisateur (30/11/2026), fiche « Jumelage entre communes ».
 
-- **Effet** : **+10 % de revenu** (`JUMELAGE_PCT`) pour chacune des deux communes, tant que le jumelage dure. Il s'ajoute à la fête locale (5.8) : +30 % et +10 % donnent +40 %.
+- **Effet** : un bonus de revenu pour chacune des deux communes, tant que le jumelage dure, **selon la distance** à vol d'oiseau entre leurs centres (`distanceKm`, `JUMELAGE_PALIERS`, `pctJumelage`) : **+10 %** à moins de 200 km, **+15 %** de 200 à 500 km, **+20 %** au-delà (outre-mer compris). Choix de l'utilisateur (30/11/2026) : aller loin rapporte plus. Le % est figé à la proposition. Il s'ajoute à la fête locale (5.8) : +30 % et +20 % donnent +50 %.
 - **Créneaux** : **1 jumelage par commune** (`JUMELAGES_PAR_COMMUNE`), proposé ou actif. Pas de limite par joueur.
 - **Proposition** : depuis la fiche de la commune d'un autre joueur, je choisis une de mes communes. Il reçoit un message ; sur la fiche de sa commune, il accepte ou refuse. Je peux retirer ma proposition.
 - **Il tient à la commune** : si une des deux communes change de propriétaire (vente à l'État, OPA, inactivité, admin), le jumelage reste et l'autre garde son bonus. Le nouveau propriétaire reçoit un message : il le garde, ou le rompt sur la fiche. Une proposition en attente, elle, est annulée.
 - **Rompre** : chacun des deux propriétaires peut rompre (deux appuis : « Rompre », puis « Oui, rompre ») ; l'autre est prévenu.
-- **Pas fait (plus tard)** : bonus selon la distance ; bâtiment qui donne plus de créneaux.
+- **À l'écran** : en choisissant ma commune, je vois la distance et le bonus (« À 870 km : +20 % ») ; la fiche dit « Jumelée avec Brest (Bruno), à 870 km : +20 % de revenu ».
+- **Pas fait (plus tard)** : bâtiment qui donne plus de créneaux ; limite au nombre de propositions.

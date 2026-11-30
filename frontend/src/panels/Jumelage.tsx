@@ -1,4 +1,4 @@
-import { type FicheCommune, JUMELAGE_PCT } from '@france-tycoon/shared';
+import { distanceKm, type FicheCommune, pctJumelage } from '@france-tycoon/shared';
 import { useState } from 'react';
 import { messageErreur } from '../api/client.ts';
 import { useJumelage } from '../api/jumelages.ts';
@@ -18,6 +18,9 @@ export function Jumelage({ fiche, connecte }: { fiche: FicheCommune; connecte: b
   const aMoi = fiche.owner?.isMe ?? false;
   const peutProposer = connecte && !j && fiche.owner !== null && !aMoi;
   const { data } = useMesTerritoires(peutProposer && ouvert);
+  // Aperçu du bonus : le serveur refait le calcul à la proposition.
+  const choisie = data?.territories.find((t) => t.insee === depuis);
+  const km = choisie ? Math.round(distanceKm(choisie.center, fiche.center)) : null;
   const enCours = [proposer, accepter, terminer];
   const occupe = enCours.some((m) => m.isPending);
   const erreur = enCours.find((m) => m.isError)?.error;
@@ -29,11 +32,11 @@ export function Jumelage({ fiche, connecte }: { fiche: FicheCommune; connecte: b
 
   if (j) {
     const avec = `${j.partner.name}${j.partner.pseudo ? ` (${j.partner.pseudo})` : ''}`;
-    let texte = `Jumelée avec ${avec} : +${j.pct} % de revenu.`;
+    let texte = `Jumelée avec ${avec}, à ${j.distanceKm} km : +${j.pct} % de revenu.`;
     if (j.status === 'proposed') {
       texte = j.incoming
-        ? `${j.partner.pseudo ?? 'Un joueur'} propose de jumeler ${j.partner.name} avec ${fiche.name} : +${j.pct} % de revenu pour les deux.`
-        : `Jumelage proposé à ${avec}, en attente de réponse.`;
+        ? `${j.partner.pseudo ?? 'Un joueur'} propose de jumeler ${j.partner.name} avec ${fiche.name} (${j.distanceKm} km) : +${j.pct} % de revenu pour les deux.`
+        : `Jumelage proposé à ${avec} (+${j.pct} %), en attente de réponse.`;
     }
     const fin = j.status === 'active' ? (rompre ? 'Oui, rompre' : 'Rompre') : j.incoming ? 'Refuser' : 'Annuler';
     return (
@@ -94,8 +97,10 @@ export function Jumelage({ fiche, connecte }: { fiche: FicheCommune; connecte: b
         </select>
       </label>
       <p className="text-ardoise">
-        +{JUMELAGE_PCT} % de revenu pour les deux communes, si {fiche.owner?.pseudo} accepte. Un seul jumelage par
-        commune.
+        {km === null
+          ? `De +${pctJumelage(0)} à +${pctJumelage(Infinity)} % de revenu pour les deux communes : plus elles sont loin, plus ça rapporte.`
+          : `À ${km} km : +${pctJumelage(km)} % de revenu pour les deux communes.`}{' '}
+        Si {fiche.owner?.pseudo} accepte. Un seul jumelage par commune.
       </p>
       <div className="flex gap-2">
         <button type="button" onClick={() => setOuvert(false)} className={boutonSecondaire}>

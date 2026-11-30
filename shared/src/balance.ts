@@ -352,11 +352,30 @@ export const COMMUNES_PAR_COMMUNAUTE = 4;
 export const PLACES_RENDUES_COMMUNAUTE = 2;
 
 /**
- * Jumelage (5.15) : une de mes communes avec celle d'un autre joueur ; +`JUMELAGE_PCT` % de revenu pour les deux
- * tant qu'il dure. Au plus `JUMELAGES_PAR_COMMUNE` jumelage (proposé ou actif) par commune.
+ * Jumelage (5.15) : une de mes communes avec celle d'un autre joueur ; un bonus de revenu pour les deux tant qu'il dure,
+ * selon la distance entre elles, figé à la proposition : +10 % à moins de 200 km, +15 % jusqu'à 500 km, +20 % au-delà
+ * (outre-mer compris). Au plus `JUMELAGES_PAR_COMMUNE` jumelage (proposé ou actif) par commune.
  */
-export const JUMELAGE_PCT = 10;
+export const JUMELAGE_PALIERS = [
+  { kmMin: 500, pct: 20 },
+  { kmMin: 200, pct: 15 },
+  { kmMin: 0, pct: 10 },
+] as const;
 export const JUMELAGES_PAR_COMMUNE = 1;
+
+/** % du jumelage pour deux communes à `km` kilomètres. */
+export function pctJumelage(km: number): number {
+  return (JUMELAGE_PALIERS.find((p) => km >= p.kmMin) ?? JUMELAGE_PALIERS[2]).pct;
+}
+
+/** Distance à vol d'oiseau entre deux points, en km (formule de haversine, Terre de 6 371 km de rayon). */
+export function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const rad = Math.PI / 180;
+  const h =
+    Math.sin(((b.lat - a.lat) * rad) / 2) ** 2 +
+    Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(((b.lng - a.lng) * rad) / 2) ** 2;
+  return 2 * 6_371 * Math.asin(Math.sqrt(h));
+}
 
 /** Places prises par mes communes : une par commune, moins celles que mes communautés rendent. */
 export function placesOccupees(communes: number, communautes: number): number {

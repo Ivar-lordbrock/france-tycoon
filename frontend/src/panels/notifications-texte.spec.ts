@@ -113,10 +113,10 @@ describe('centre de notifications', () => {
     const jumelage = (event: 'proposed' | 'inherited', pseudo: string | null) => ({
       ...message,
       kind: 'twinning' as const,
-      payload: { event, insee: '74056', name: 'Chamonix', otherInsee: '29019', otherName: 'Brest', pseudo },
+      payload: { event, insee: '74056', name: 'Chamonix', otherInsee: '29019', otherName: 'Brest', pseudo, pct: 20 },
     });
     expect(phraseNotification(jumelage('proposed', 'Bruno'))).toBe(
-      'Bruno propose de jumeler Brest avec Chamonix : +10 % de revenu pour les deux. Réponds sur la fiche de Chamonix.',
+      'Bruno propose de jumeler Brest avec Chamonix : +20 % de revenu pour les deux. Réponds sur la fiche de Chamonix.',
     );
     expect(phraseNotification(jumelage('inherited', null))).toMatch(/^Chamonix est jumelée avec Brest/);
     expect(communeDe(jumelage('proposed', 'Bruno'))).toEqual({ insee: '74056' });

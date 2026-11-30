@@ -128,6 +128,8 @@ export const monTerritoireSchema = z.object({
   community: communauteCourteSchema.nullable(),
   /** Mes autres communes qui la touchent (code INSEE) : de quoi former un bloc. */
   neighbors: z.array(z.string()),
+  /** Son centre : aperçu de la distance d'un jumelage (5.15). */
+  center: z.object({ lat: z.number(), lng: z.number() }),
 });
 export type MonTerritoire = z.infer<typeof monTerritoireSchema>;
 

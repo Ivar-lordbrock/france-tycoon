@@ -1,4 +1,10 @@
-import { type ContenuJumelage, JUMELAGE_PCT, JUMELAGES_PAR_COMMUNE, type JumelageReponse } from '@france-tycoon/shared';
+import {
+  type ContenuJumelage,
+  distanceKm,
+  JUMELAGES_PAR_COMMUNE,
+  type JumelageReponse,
+  pctJumelage,
+} from '@france-tycoon/shared';
 import type { Base } from '../../db/connexion.ts';
 import { ErreurMetier } from '../../erreurs.ts';
 
@@ -7,6 +13,8 @@ interface Commune {
   insee: string;
   name: string;
   ownerId: number | null;
+  lat: number;
+  lng: number;
 }
 
 interface Jumelage {
@@ -14,20 +22,22 @@ interface Jumelage {
   status: 'proposed' | 'active' | 'ended';
   a: number;
   b: number;
+  pct: number;
 }
 
 /**
  * Jumelages entre communes (docs/05, 5.15) : je propose de jumeler une de mes communes (A) avec celle d'un autre
- * joueur (B) ; il accepte ou refuse. Actif, chacune gagne +JUMELAGE_PCT % de revenu (`income/revenus.ts`).
+ * joueur (B) ; il accepte ou refuse. Actif, chacune gagne un bonus de revenu selon la distance (`pctJumelage`,
+ * figé à la proposition ; calcul dans `income/revenus.ts`).
  * Il tient à la commune : quand elle change de propriétaire, le déclencheur de la migration 029 annule les
  * propositions et prévient le nouveau propriétaire.
  */
 export function creerJumelages(db: Base) {
   const commune = db.prepare<[string], Commune>(
-    'SELECT id, insee_code AS insee, name, owner_id AS ownerId FROM territories WHERE insee_code = ?',
+    'SELECT id, insee_code AS insee, name, owner_id AS ownerId, center_lat AS lat, center_lng AS lng FROM territories WHERE insee_code = ?',
   );
   const communeParId = db.prepare<[number], Commune>(
-    'SELECT id, insee_code AS insee, name, owner_id AS ownerId FROM territories WHERE id = ?',
+    'SELECT id, insee_code AS insee, name, owner_id AS ownerId, center_lat AS lat, center_lng AS lng FROM territories WHERE id = ?',
   );
   const enCours = db
     .prepare<[number], number>(
@@ -40,7 +50,7 @@ export function creerJumelages(db: Base) {
     )
     .pluck();
   const lire = db.prepare<[number], Jumelage>(
-    'SELECT id, status, territory_a AS a, territory_b AS b FROM territory_twinnings WHERE id = ?',
+    'SELECT id, status, territory_a AS a, territory_b AS b, income_pct AS pct FROM territory_twinnings WHERE id = ?',
   );
   const activer = db.prepare<[number, number]>(
     "UPDATE territory_twinnings SET status = 'active', accepted_at = ? WHERE id = ? AND status = 'proposed'",
@@ -57,7 +67,14 @@ export function creerJumelages(db: Base) {
   const introuvable = () => new ErreurMetier('NOT_FOUND', 404, 'Aucun jumelage avec ce numéro.');
 
   /** Un message au propriétaire de `sienne` (s'il y en a un et que ce n'est pas moi), de son point de vue. */
-  function prevenir(event: ContenuJumelage['event'], sienne: Commune, autre: Commune, moi: number, maintenant: number) {
+  function prevenir(
+    event: ContenuJumelage['event'],
+    sienne: Commune,
+    autre: Commune,
+    moi: number,
+    maintenant: number,
+    pct?: number,
+  ) {
     if (sienne.ownerId === null || sienne.ownerId === moi) return;
     const contenu: ContenuJumelage = {
       event,
@@ -66,6 +83,7 @@ export function creerJumelages(db: Base) {
       otherInsee: autre.insee,
       otherName: autre.name,
       pseudo: pseudo.get(moi) ?? null,
+      ...(pct ? { pct } : {}),
     };
     notifier.run(sienne.ownerId, JSON.stringify(contenu), maintenant);
   }
@@ -95,9 +113,10 @@ export function creerJumelages(db: Base) {
           for (const c of [a, b]) {
             if ((enCours.get(c.id) ?? 0) >= JUMELAGES_PAR_COMMUNE) throw refus(`${c.name} a déjà un jumelage.`);
           }
-          const id = inserer.get(a.id, b.id, moi, JUMELAGE_PCT, maintenant) as number;
-          prevenir('proposed', b, a, moi, maintenant);
-          return { id, status: 'proposed' };
+          const pct = pctJumelage(distanceKm(a, b));
+          const id = inserer.get(a.id, b.id, moi, pct, maintenant) as number;
+          prevenir('proposed', b, a, moi, maintenant, pct);
+          return { id, status: 'proposed', pct };
         })
         .immediate();
     },
@@ -109,8 +128,8 @@ export function creerJumelages(db: Base) {
           const { j, a, b } = lireMien(moi, id);
           if (j.status !== 'proposed' || b.ownerId !== moi) throw refus('Rien à accepter ici.');
           activer.run(maintenant, id);
-          prevenir('accepted', a, b, moi, maintenant);
-          return { id, status: 'active' };
+          prevenir('accepted', a, b, moi, maintenant, j.pct);
+          return { id, status: 'active', pct: j.pct };
         })
         .immediate();
     },
