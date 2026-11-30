@@ -1,5 +1,8 @@
 import {
   capitaleReponseSchema,
+  communauteParamsSchema,
+  communauteReponseSchema,
+  creerCommunauteCorpsSchema,
   deplacerCapitaleCorpsSchema,
   encaissementReponseSchema,
   fileConstructionSchema,
@@ -17,6 +20,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { ErreurMetier } from '../../erreurs.ts';
 import { effacerCookie, exigerJoueur } from '../auth/requete.ts';
 import { creerLecteurChantiers } from '../buildings/file.ts';
+import { creerCommunautes } from '../communautes/communautes.ts';
 import { emettre } from '../evenements/bus.ts';
 import { creerEncaisseur } from '../income/revenus.ts';
 import { creerListeNotifications } from '../notifications/liste.ts';
@@ -38,6 +42,7 @@ export const routesMoi: FastifyPluginAsyncZod = async (app) => {
   const { mesOpa } = creerReponsesOpa(app.db);
   const listerNotifications = creerListeNotifications(app.db);
   const supprimerCompte = creerSuppressionCompte(app.db);
+  const communautes = creerCommunautes(app.db);
   const files = app.db.prepare<[number], number>('SELECT build_queue_slots FROM users WHERE id = ?').pluck();
   const cashDe = app.db.prepare<[number], number>('SELECT cash FROM users WHERE id = ?').pluck();
   const pseudoPris = app.db
@@ -108,6 +113,21 @@ export const routesMoi: FastifyPluginAsyncZod = async (app) => {
     { schema: { body: deplacerCapitaleCorpsSchema, response: { 200: capitaleReponseSchema } } },
     (req) => deplacerCapitale(exigerJoueur(req), req.body.insee, maintenant()),
   );
+
+  // Communautés de communes (docs/05, 5.14) : 4 de mes communes qui se touchent prennent 2 places.
+  app.post(
+    '/communities',
+    { schema: { body: creerCommunauteCorpsSchema, response: { 201: communauteReponseSchema } } },
+    async (req, reply) => {
+      const reponse = communautes.creer(exigerJoueur(req), req.body.insees, maintenant());
+      return reply.code(201).send(reponse);
+    },
+  );
+
+  app.delete('/communities/:id', { schema: { params: communauteParamsSchema } }, async (req, reply) => {
+    communautes.dissoudre(exigerJoueur(req), req.params.id);
+    await reply.code(204).send();
+  });
 
   app.post('/collect', { schema: { response: { 200: encaissementReponseSchema } } }, (req) => {
     const id = exigerJoueur(req);

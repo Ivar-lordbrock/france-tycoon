@@ -15,6 +15,10 @@ export const inseeParamsSchema = z.object({
 });
 
 const entier = z.number().int();
+
+/** Une communauté de communes (docs/05, 5.14) : son id et son nom (« Communauté de communes de … »). */
+export const communauteCourteSchema = z.object({ id: entier.positive(), name: z.string() });
+export type CommunauteCourte = z.infer<typeof communauteCourteSchema>;
 const raisonsSchema = z.array(z.enum(CODES_ERREUR));
 
 export const ficheCommuneSchema = z.object({
@@ -27,6 +31,8 @@ export const ficheCommuneSchema = z.object({
   areaKm2: z.number().nullable(),
   /** Profil saisonnier (docs/05, 5.12) ; `null` : ville, la saison ne change rien. */
   seasonProfile: z.enum(PROFILS_SAISON).nullable(),
+  /** Sa communauté de communes (5.14), ou `null`. */
+  community: communauteCourteSchema.nullable(),
   center: z.object({ lat: z.number(), lng: z.number() }),
   /** Score d'infrastructures I (5.1). */
   infraScore: z.number().nonnegative(),

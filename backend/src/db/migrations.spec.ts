@@ -47,8 +47,9 @@ describe('exécuteur de migrations', () => {
       '019_mails_rappel.sql',
       '020_saisons_actives.sql',
       '021_communes_voisines.sql',
+      '022_communautes.sql',
     ]);
-    expect(versionDuSchema(db)).toBe('021');
+    expect(versionDuSchema(db)).toBe('022');
     expect(db.prepare('SELECT count(*) FROM building_types').pluck().get()).toBe(7);
     const traces = db.prepare('SELECT version, name, length(checksum) AS l FROM schema_migrations').all();
     expect(traces).toEqual([
@@ -73,6 +74,7 @@ describe('exécuteur de migrations', () => {
       { version: '019', name: '019_mails_rappel.sql', l: 64 },
       { version: '020', name: '020_saisons_actives.sql', l: 64 },
       { version: '021', name: '021_communes_voisines.sql', l: 64 },
+      { version: '022', name: '022_communautes.sql', l: 64 },
     ]);
   });
 

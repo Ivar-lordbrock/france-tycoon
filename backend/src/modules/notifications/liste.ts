@@ -21,6 +21,7 @@ const TYPES_CONNUS = {
   report_closed: true,
   project_completed: true,
   announcement: true,
+  community_dissolved: true,
 } satisfies Record<TypeNotification, true>;
 export const TYPES_NOTIFICATION = JSON.stringify(Object.keys(TYPES_CONNUS));
 
