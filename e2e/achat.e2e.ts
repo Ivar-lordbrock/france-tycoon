@@ -125,7 +125,7 @@ test('un nouveau joueur se connecte et achète une commune', async ({ page }) =>
     await expect(page.locator('.nom-commune.style-tour_eiffel', { hasText: 'Testville' })).toBeVisible();
     await page.screenshot({ path: 'test-results/style.png' });
   } finally {
-    db.prepare('UPDATE shop_items SET is_active = 0').run();
+    db.prepare("UPDATE shop_items SET is_active = 0 WHERE sku IN ('boost_revenu_10_24h', 'skin_tour_eiffel')").run();
     fermerBase(db);
   }
 });

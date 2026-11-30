@@ -20,6 +20,7 @@ import { versionDuSchema } from '../../db/migrations.ts';
 import { ErreurMetier } from '../../erreurs.ts';
 import { exigerJoueur } from '../auth/requete.ts';
 import { creerLecteurRevenus, revenuDuJoueur, SAISONS_ACTIVES } from '../income/revenus.ts';
+import { routesAdminBoutique } from './boutique.ts';
 import { routesAdminJoueurs } from './joueurs.ts';
 import { routesAdminLive } from './live.ts';
 import { routesAdminReglages } from './reglages.ts';
@@ -111,6 +112,7 @@ export const routesAdmin: FastifyPluginAsyncZod<OptionsAdmin> = async (
     equipe.register(routesAdminTerritoires);
     equipe.register(routesAdminLive);
     equipe.register(routesAdminReglages);
+    equipe.register(routesAdminBoutique);
     equipe.register(routesAdminSauvegardes, { dossier: dossierSauvegardes });
     equipe.register(routesAdminTriche, { adminEmails });
 

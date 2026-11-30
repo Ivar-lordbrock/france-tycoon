@@ -61,3 +61,38 @@ export type EquiperCorps = z.infer<typeof equiperCorpsSchema>;
 
 export const achatBoutiqueReponseSchema = z.object({ item: objetBoutiqueSchema, wallet: portefeuilleSchema });
 export type AchatBoutiqueReponse = z.infer<typeof achatBoutiqueReponseSchema>;
+
+// Dashboard (admins) : GET /admin/shop — ventes par objet ; PATCH /admin/shop/:sku — en vente, prix à chaud
+
+export const ligneBoutiqueAdminSchema = z.object({
+  sku: z.string(),
+  name: z.string(),
+  kind: z.enum(SORTES_OBJET),
+  priceGems: entier.positive().nullable(),
+  priceCash: entier.positive().nullable(),
+  isActive: z.boolean(),
+  /** Achats faits en boutique. */
+  sold: entier.nonnegative(),
+  gemsSpent: entier.nonnegative(),
+  cashSpent: entier.nonnegative(),
+});
+export type LigneBoutiqueAdmin = z.infer<typeof ligneBoutiqueAdminSchema>;
+
+const totalSchema = z.object({ count: entier.nonnegative(), gems: entier.nonnegative() });
+export const boutiqueAdminReponseSchema = z.object({
+  items: z.array(ligneBoutiqueAdminSchema),
+  /** Fêtes locales et accélérations de chantier (hors `shop_items`). */
+  festivals: totalSchema,
+  speedups: totalSchema,
+});
+export type BoutiqueAdminReponse = z.infer<typeof boutiqueAdminReponseSchema>;
+
+export const skuParamsSchema = z.object({ sku: z.string().min(1).max(64) });
+export const majObjetAdminCorpsSchema = z
+  .object({
+    isActive: z.boolean().optional(),
+    priceGems: entier.positive().max(100_000).nullable().optional(),
+    priceCash: entier.positive().max(1_000_000_000).nullable().optional(),
+  })
+  .refine((c) => Object.keys(c).length > 0, { message: 'Rien à changer.' });
+export type MajObjetAdminCorps = z.infer<typeof majObjetAdminCorpsSchema>;

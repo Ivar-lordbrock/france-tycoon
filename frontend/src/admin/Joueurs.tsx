@@ -71,6 +71,7 @@ export const ACTIONS_AUDIT: Record<string, string> = {
   'config.update': 'Réglages changés',
   'event.create': 'Événement lancé',
   'event.cancel': 'Événement arrêté',
+  'shop.item': 'Objet de boutique modifié',
   'alert.review': 'Alerte classée',
   'export.csv': 'Export CSV',
 };
