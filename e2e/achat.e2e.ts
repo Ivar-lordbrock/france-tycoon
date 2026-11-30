@@ -131,6 +131,29 @@ test('un nouveau joueur se connecte et achète une commune', async ({ page }) =>
     await menu.getByRole('button', { name: 'Classement', exact: true }).click();
     await expect(page.getByRole('button', { name: /Robot Essai · Maire bâtisseur/ })).toBeVisible();
     await page.screenshot({ path: 'test-results/titre.png' });
+
+    // Jumelage (docs/05, 5.15) : Essaibourg est à Rivale ; je propose Testville. Elle accepte (dans la base) : +10 %.
+    const rivale = db
+      .prepare(
+        "INSERT INTO users (google_id, email, pseudo) VALUES ('e2e-rivale', 'rivale@e2e.test', 'Rivale') RETURNING id",
+      )
+      .pluck()
+      .get() as number;
+    db.prepare("UPDATE territories SET owner_id = ?, acquired_at = 1 WHERE insee_code = '42902'").run(rivale);
+    await page.getByRole('combobox', { name: 'Rechercher une commune' }).fill('Essaibourg');
+    await page.getByRole('option', { name: /Essaibourg/ }).click();
+    await page.getByRole('button', { name: 'Proposer un jumelage' }).click();
+    await page.getByRole('combobox', { name: /^Jumeler Essaibourg/ }).selectOption({ label: 'Testville' });
+    await page.getByRole('button', { name: 'Proposer', exact: true }).click();
+    await expect(page.getByText('Proposition envoyée à Rivale.')).toBeVisible();
+    db.prepare("UPDATE territory_twinnings SET status = 'active', accepted_at = unixepoch()").run();
+    await page.reload();
+    await page.getByRole('combobox', { name: 'Rechercher une commune' }).fill('Testville');
+    await page.getByRole('option', { name: /Testville/ }).click();
+    await expect(page.getByText('Jumelée avec Essaibourg (Rivale) : +10 % de revenu.')).toBeVisible();
+    await page.screenshot({ path: 'test-results/jumelage.png' });
+    // Essaibourg redevient libre : l'essai admin y force un prix.
+    db.prepare("UPDATE territories SET owner_id = NULL, acquired_at = NULL WHERE insee_code = '42902'").run();
     await page.setViewportSize({ width: 375, height: 812 });
     await page.screenshot({ path: 'test-results/dock-telephone.png' });
   } finally {
