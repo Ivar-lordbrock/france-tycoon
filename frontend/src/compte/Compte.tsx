@@ -202,7 +202,6 @@ function Ressources({ moi }: { moi: MoiReponse }) {
             {boutique ? (
               <button
                 type="button"
-                data-tuto="shop-button"
                 onClick={() => basculerVolet('boutique')}
                 aria-expanded={volet === 'boutique'}
                 aria-controls="fenetre"

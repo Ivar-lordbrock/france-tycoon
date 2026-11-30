@@ -53,8 +53,9 @@ describe('exécuteur de migrations', () => {
       '025_boutique_ouverte.sql',
       '026_boutique_sans_annonce.sql',
       '027_titres_de_maire.sql',
+      '028_annonce_boutique.sql',
     ]);
-    expect(versionDuSchema(db)).toBe('027');
+    expect(versionDuSchema(db)).toBe('028');
     expect(db.prepare('SELECT count(*) FROM building_types').pluck().get()).toBe(7);
     const traces = db.prepare('SELECT version, name, length(checksum) AS l FROM schema_migrations').all();
     expect(traces).toEqual([
@@ -85,6 +86,7 @@ describe('exécuteur de migrations', () => {
       { version: '025', name: '025_boutique_ouverte.sql', l: 64 },
       { version: '026', name: '026_boutique_sans_annonce.sql', l: 64 },
       { version: '027', name: '027_titres_de_maire.sql', l: 64 },
+      { version: '028', name: '028_annonce_boutique.sql', l: 64 },
     ]);
   });
 
@@ -242,7 +244,7 @@ describe('exécuteur de migrations', () => {
     expect(db.prepare('SELECT count(*) FROM shop_items WHERE is_active = 1').pluck().get()).toBe(6);
   });
 
-  it('027 refait shop_items pour les titres sans perdre un achat', () => {
+  it('027 refait shop_items pour les titres sans perdre un achat ; 028 annonce la boutique', () => {
     const avant027 = lireMigrations().filter((m) => m.name < '027');
     const db = ouvrirBase(':memory:');
     appliquerMigrations(db, dossierMigrations(Object.fromEntries(avant027.map((m) => [m.name, m.sql]))));
@@ -268,6 +270,14 @@ describe('exécuteur de migrations', () => {
       ['titre_seigneur_ronds_points', 40],
     ]);
     expect(db.prepare('SELECT count(*) FROM shop_items').pluck().get()).toBe(9);
+
+    // 028 : le tuto montre l'onglet « Boutique », annonce à Alice.
+    expect(db.prepare("SELECT body FROM tutorials WHERE step_key = 'boutique'").pluck().get()).toMatch(
+      /^Touche « Boutique »/,
+    );
+    const annonce = db.prepare("SELECT payload FROM notifications WHERE kind = 'announcement'").pluck().all();
+    expect(annonce).toHaveLength(1);
+    expect(JSON.parse(String(annonce[0])).message).toMatch(/^Nouveau : la boutique est ouverte/);
   });
 
   it('003 donne un territoire de plus aux joueurs déjà inscrits (4 au départ)', () => {
