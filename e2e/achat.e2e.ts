@@ -112,8 +112,11 @@ test('un nouveau joueur se connecte et achète une commune', async ({ page }) =>
       .toBe(gemmes - 30 - 15);
     await page.screenshot({ path: 'test-results/fete.png' });
 
-    // Un style : porté tout de suite, le nom de mes communes change sur la carte.
-    await page.getByRole('button', { name: /ouvrir la boutique$/ }).click();
+    // Un style : porté tout de suite, le nom de mes communes change sur la carte. Boutique ouverte par son onglet.
+    await page
+      .getByRole('navigation', { name: 'Menu du jeu' })
+      .getByRole('button', { name: 'Boutique', exact: true })
+      .click();
     await boutique
       .getByRole('listitem')
       .filter({ hasText: 'Tour Eiffel' })
@@ -124,6 +127,8 @@ test('un nouveau joueur se connecte et achète une commune', async ({ page }) =>
     await page.getByRole('button', { name: 'Fermer la fenêtre' }).click();
     await expect(page.locator('.nom-commune.style-tour_eiffel', { hasText: 'Testville' })).toBeVisible();
     await page.screenshot({ path: 'test-results/style.png' });
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.screenshot({ path: 'test-results/dock-telephone.png' });
   } finally {
     fermerBase(db);
   }

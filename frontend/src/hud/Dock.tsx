@@ -31,6 +31,7 @@ const ONGLETS: Onglet[] = [
   { cle: 'quetes', libelle: 'Quêtes', icone: 'drapeau', tuto: 'quests-button saison' },
   { cle: 'messages', libelle: 'Messages', icone: 'cloche' },
   { cle: 'classement', libelle: 'Classement', icone: 'coupe', tuto: 'leaderboard-button' },
+  { cle: 'boutique', libelle: 'Boutique', icone: 'sac' },
   { cle: 'zones', libelle: 'Zones', icone: 'globe', tuto: 'zone-selector', telephone: true },
 ];
 
@@ -73,8 +74,11 @@ export function Dock() {
     },
     messages: { n: moi?.unreadNotifications ?? 0, fond: 'bg-alerte', sens: 'non lus' },
   };
-  // La pointe de la fenêtre vise son onglet : 4 onglets de 90 px (+ 2 px d'écart), barre centrée sous la fenêtre de 420 px.
-  const rang = ONGLETS.findIndex((o) => o.cle === volet && !o.telephone);
+  // La pointe (carré de 20 px) vise son onglet : onglets de 90 px (+ 2 px d'écart, 6 px de bord), barre centrée
+  // sous la fenêtre de 420 px.
+  const surOrdi = ONGLETS.filter((o) => !o.telephone);
+  const rang = surOrdi.findIndex((o) => o.cle === volet);
+  const debut = (420 - (92 * surOrdi.length - 2 + 12)) / 2 + 6 + 45 - 10;
 
   return (
     <>
@@ -82,7 +86,7 @@ export function Dock() {
         <Fenetre
           titre={TITRES[volet]}
           sous={moi ? sousTitre(volet, moi) : null}
-          bec={rang >= 0 ? 62 + 92 * rang : null}
+          bec={rang >= 0 ? debut + 92 * rang : null}
         >
           <Contenu volet={volet} moi={moi ?? null} onChoisi={() => basculerVolet(null)} />
         </Fenetre>
