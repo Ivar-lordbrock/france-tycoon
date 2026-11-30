@@ -170,19 +170,20 @@ body {
 
 /* Leaflet */
 /*
- * Fond de carte sombre sans autre fournisseur : les tuiles OpenStreetMap sont inversées et passées
- * en gris. Contraste poussé : les noms des communes (dans les tuiles) sortent en blanc sur un fond
- * presque noir ; plus doux, ils finissaient gris sur gris. Les communes sont dessinées dans d'autres
- * calques : le filtre ne les touche pas.
+ * Fond de carte ardoise sans autre fournisseur : les tuiles OpenStreetMap sont inversées, passées en gris
+ * et atténuées (30/11/2026 : « pas lisible » en presque noir, routes et reliefs criaient autant que les
+ * communes). Contraste bas et tuiles à 55 % sur une ardoise moyenne : le fond s'efface, la France se
+ * détache, les contours des communes et les couleurs des joueurs passent devant. Les communes sont
+ * dessinées dans d'autres calques : le filtre ne les touche pas.
  */
 .leaflet-tile-pane {
-  filter: invert(1) hue-rotate(180deg) grayscale(1) brightness(1.1) contrast(1.35);
-  opacity: 0.9;
+  filter: invert(1) hue-rotate(180deg) grayscale(1) brightness(1.9) contrast(0.7);
+  opacity: 0.55;
 }
 
-/* Gris bleuté sous les tuiles à 85 % : la carte reste froide, les couleurs des joueurs ressortent. */
+/* Ardoise sous les tuiles : la carte reste froide, plus claire que les panneaux. */
 .leaflet-container {
-  background: #1a2029;
+  background: #3b4554;
   font-family: var(--font-sans);
 }
 

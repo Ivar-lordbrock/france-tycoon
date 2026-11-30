@@ -8,7 +8,7 @@ import { COULEURS } from './style.ts';
 const STYLE: PathOptions = {
   color: COULEURS.encre,
   weight: 1,
-  opacity: 0.22,
+  opacity: 0.4,
   fill: true,
   fillColor: COULEURS.surligneur,
   fillOpacity: 0,
