@@ -1,6 +1,8 @@
 import {
   ajuster,
+  aleaEnCours,
   apportBatiment,
+  bonusAlea,
   type ChantierFini,
   EFFETS_SAISONS_ACTIFS,
   facteurTaille,
@@ -8,7 +10,7 @@ import {
   type ProfilSaison,
   partagerCumul,
   pctSaison,
-  prochainLundiParis,
+  prochainMinuitParis,
   revenuCumule,
   revenuJoueur,
   revenuTerritoire,
@@ -73,11 +75,13 @@ export interface TerritoireRevenu {
   batiments: BatimentRevenu[];
   /** Profil saisonnier (`territories.season_profile`) : sans profil, la saison ne change rien (5.12). */
   profil?: ProfilSaison | null;
+  /** Habitants : une grande ville subit la canicule (aléas, 5.13). */
+  population?: number;
 }
 
 /**
  * R_J à l'instant `instant`, multiplié par le réglage des revenus en % (dashboard /admin ; 100 = normal).
- * `saisons` : chaque R_T ajusté à la saison de son profil (5.12) ; coupé pendant la bêta.
+ * `saisons` : chaque R_T ajusté à la saison de son profil (5.12) et à l'aléa en cours (5.13) ; coupé pendant la bêta.
  */
 export function revenuDuJoueur(
   territoires: readonly TerritoireRevenu[],
@@ -86,9 +90,11 @@ export function revenuDuJoueur(
   saisons = EFFETS_SAISONS_ACTIFS,
 ): number {
   const saison = saisons ? saisonDeLaSemaine(semaineParis(instant)) : null;
+  const alea = saisons ? aleaEnCours(instant) : null;
   const revenus = territoires.map((t) => {
     const r = revenuDuTerritoire(t.baseValue, t.batiments, instant);
-    return saison ? ajuster(r, pctSaison(t.profil, saison)) : r;
+    if (!saison) return r;
+    return ajuster(r, pctSaison(t.profil, saison) + (alea ? bonusAlea(alea, t.profil, t.population ?? 0) : 0));
   });
   return ajuster(revenuJoueur(revenus), pct);
 }
@@ -105,8 +111,8 @@ export function cumulDepuis(
   saisons = EFFETS_SAISONS_ACTIFS,
 ): number {
   const fins = new Set<number>(reglages?.ruptures);
-  // Saisons : le revenu change aussi chaque lundi à minuit (heure de Paris).
-  if (saisons) for (let l = prochainLundiParis(depuis); l < maintenant; l = prochainLundiParis(l)) fins.add(l);
+  // Saisons et aléas : le revenu change aussi à minuit (heure de Paris), le lundi ou au début et à la fin d'un aléa.
+  if (saisons) for (let m = prochainMinuitParis(depuis); m < maintenant; m = prochainMinuitParis(m)) fins.add(m);
   for (const { batiments } of territoires) {
     for (const b of batiments) {
       if (b.targetLevel !== null && b.worksEndsAt !== null && b.worksEndsAt > depuis && b.worksEndsAt <= maintenant) {
@@ -123,6 +129,7 @@ interface LigneTerritoire {
   id: number;
   baseValue: number;
   profil: ProfilSaison | null;
+  population: number;
 }
 
 interface LigneBatimentJoueur extends LigneBatimentRevenu {
@@ -139,7 +146,7 @@ type BatimentJoueur = Omit<LigneBatimentJoueur, 'scalesWithTerritory'> & Batimen
 /** Les territoires d'un joueur et leurs bâtiments, prêts pour le calcul des revenus. */
 export function creerLecteurRevenus(db: Base) {
   const territoires = db.prepare<[number], LigneTerritoire>(
-    'SELECT id, base_value AS baseValue, season_profile AS profil FROM territories WHERE owner_id = ? ORDER BY id',
+    'SELECT id, base_value AS baseValue, season_profile AS profil, population FROM territories WHERE owner_id = ? ORDER BY id',
   );
   const batiments = db.prepare<[number], LigneBatimentJoueur>(`
     SELECT b.id, b.territory_id AS territoryId, t.insee_code AS territoryInsee, t.name AS territoryName,
@@ -155,7 +162,7 @@ export function creerLecteurRevenus(db: Base) {
   return function lireTerritoiresRevenu(moi: number): Map<number, TerritoireRevenu & { batiments: BatimentJoueur[] }> {
     const parTerritoire = new Map<number, TerritoireRevenu & { batiments: BatimentJoueur[] }>();
     for (const t of territoires.all(moi))
-      parTerritoire.set(t.id, { baseValue: t.baseValue, profil: t.profil, batiments: [] });
+      parTerritoire.set(t.id, { baseValue: t.baseValue, profil: t.profil, population: t.population, batiments: [] });
     for (const ligne of batiments.all(moi))
       parTerritoire.get(ligne.territoryId)?.batiments.push(versBatimentRevenu(ligne));
     return parTerritoire;

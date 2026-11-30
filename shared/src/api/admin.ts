@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { EVENEMENT_DUREE_MAX_H, REGLAGE_PCT_MAX, REGLAGE_PCT_MIN, SAISONS } from '../balance.ts';
+import { CODES_ALEAS, EVENEMENT_DUREE_MAX_H, REGLAGE_PCT_MAX, REGLAGE_PCT_MIN, SAISONS } from '../balance.ts';
 import { STATUTS_OPA } from './opa.ts';
 import { reglagesSchema, STATUTS_SIGNALEMENT } from './site.ts';
 
@@ -60,6 +60,10 @@ export const vueEnsembleReponseSchema = z.object({
     effectsActive: z.boolean(),
     /** Communes qui ont un profil saisonnier (`territories.season_profile`). */
     profiles: z.object({ littoral: nombre, montagne: nombre, rural: nombre }),
+    /** Aléa climatique de la semaine (5.13), passé, en cours ou à venir ; `null` : aucun. */
+    hazard: z
+      .object({ code: z.enum(CODES_ALEAS), name: z.string(), startsAt: z.number().int(), endsAt: z.number().int() })
+      .nullable(),
   }),
   /** 14 derniers jours (UTC), du plus ancien à aujourd'hui : inscriptions et joueurs avec un mouvement d'argent. */
   daily: z.array(z.object({ day: z.string(), signups: nombre, active: nombre })),

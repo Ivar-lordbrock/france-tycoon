@@ -101,8 +101,21 @@ export function VueEnsemble() {
       </Section>
 
       <Section titre="Saison">
-        <dl className="panneau grid grid-cols-1 divide-encre/10 max-sm:divide-y sm:grid-cols-3 sm:divide-x">
+        <dl className="panneau grid grid-cols-1 divide-encre/10 max-lg:divide-y lg:grid-cols-4 lg:divide-x">
           <Chiffre libelle="Cette semaine, jusqu’à lundi">{season.name}</Chiffre>
+          <Chiffre libelle="Aléa climatique de la semaine">
+            {season.hazard ? (
+              <>
+                {season.hazard.name}
+                <span className="block text-sm font-normal text-ardoise">
+                  {jourCourt.format(season.hazard.startsAt * 1000)} et{' '}
+                  {jourCourt.format((season.hazard.endsAt - 1) * 1000)}
+                </span>
+              </>
+            ) : (
+              'Aucun'
+            )}
+          </Chiffre>
           <Chiffre libelle="Bonus et malus de revenus">{season.effectsActive ? 'Actifs' : 'Coupés (bêta)'}</Chiffre>
           <Chiffre libelle="Communes : littoral · montagne · rural">
             {entier(season.profiles.littoral)} · {entier(season.profiles.montagne)} · {entier(season.profiles.rural)}
@@ -219,6 +232,9 @@ function Zone({ nom, communes }: { nom: string; communes: VueEnsembleReponse['te
     </div>
   );
 }
+
+// Jours d'un aléa, à Paris : « mer. 2 ».
+const jourCourt = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'short', day: 'numeric' });
 
 // Jours UTC, comme le serveur les compte.
 const formatJour = new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', day: 'numeric', month: 'short' });

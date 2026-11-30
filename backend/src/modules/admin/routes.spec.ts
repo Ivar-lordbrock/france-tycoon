@@ -1,7 +1,9 @@
 import {
   adminMoiReponseSchema,
+  aleaDeLaSemaine,
   erreurApiSchema,
   santeReponseSchema,
+  semaineParis,
   vueEnsembleReponseSchema,
 } from '@france-tycoon/shared';
 import { describe, expect, it } from 'vitest';
@@ -117,6 +119,7 @@ describe('dashboard /admin : qui entre', () => {
       d7: { eligible: 1, returned: 0 },
     });
     expect(vue.season).toMatchObject({ effectsActive: false, profiles: { littoral: 0, montagne: 0, rural: 0 } });
+    expect(vue.season.hazard?.code ?? null).toBe(aleaDeLaSemaine(semaineParis(maintenant))?.alea.code ?? null);
     a.db.prepare("UPDATE territories SET season_profile = 'littoral' WHERE insee_code = '42001'").run();
     const apres = vueEnsembleReponseSchema.parse((await lire(a, 'overview', chef.cookie)).json());
     a.db.prepare('UPDATE users SET last_active_at = ? WHERE id = ?').run(maintenant - 2 * 86_400, vieux.id);

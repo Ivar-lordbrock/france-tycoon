@@ -649,6 +649,86 @@ export function pctSaison(profil: ProfilSaison | null | undefined, saison: Saiso
   return 100 + (profil ? (BONUS_SAISON[profil][saison] ?? 0) : 0);
 }
 
+// --- Aléas climatiques (docs/05, 5.13) : liés à la saison, coupés avec elle (EFFETS_SAISONS_ACTIFS) ---
+
+export const CODES_ALEAS = ['canicule', 'vague_de_froid'] as const;
+export type CodeAlea = (typeof CODES_ALEAS)[number];
+
+/** Qui un aléa touche : un profil, une grande ville (sans bonus de son profil), ou toutes les autres communes. */
+export type CibleAlea = ProfilSaison | 'grande_ville' | 'autres';
+
+export interface AleaClimatique {
+  code: CodeAlea;
+  name: string;
+  /** Il ne tombe que pendant cette saison. */
+  saison: Saison;
+  /** Bonus (ou malus, négatif) des revenus en %, ajouté à celui de la saison ; absent : 0. */
+  bonus: Partial<Record<CibleAlea, number>>;
+}
+
+export const ALEAS_CLIMATIQUES: Record<CodeAlea, AleaClimatique> = {
+  canicule: { code: 'canicule', name: 'Canicule', saison: 'ete', bonus: { littoral: 25, grande_ville: -20 } },
+  vague_de_froid: {
+    code: 'vague_de_froid',
+    name: 'Vague de froid',
+    saison: 'hiver',
+    bonus: { montagne: 25, autres: -5 },
+  },
+};
+
+/** Une semaine d'été ou d'hiver a cette chance d'avoir son aléa. */
+export const ALEA_CHANCE = 0.5;
+export const ALEA_DUREE_JOURS = 2;
+/** Une grande ville a au moins ce nombre d'habitants. */
+export const GRANDE_VILLE_HABITANTS = 100_000;
+
+/** Minuit à Paris d'un jour (secondes Unix) ; `jour` peut dépasser la fin du mois. */
+function minuitParis(annee: number, mois: number, jour: number): number {
+  const minuitUtc = Date.UTC(annee, mois - 1, jour) / 1000;
+  return minuitUtc - decalageParis(minuitUtc - 3 * 3_600);
+}
+
+/** Nombre entre 0 et 1, toujours le même pour `n` : le « hasard » d'une semaine. */
+function tirage(n: number): number {
+  let x = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b);
+  x ^= x >>> 13;
+  x = Math.imul(x, 0xc2b2ae35);
+  x ^= x >>> 16;
+  return (x >>> 0) / 2 ** 32;
+}
+
+/**
+ * L'aléa d'une semaine (son lundi `AAAA-MM-JJ`), ou `null` : une chance sur deux en été et en hiver,
+ * 48 h qui commencent à minuit (Paris), entre lundi et samedi.
+ */
+export function aleaDeLaSemaine(semaine: string): { alea: AleaClimatique; debut: number; fin: number } | null {
+  const saison = saisonDeLaSemaine(semaine);
+  const alea = Object.values(ALEAS_CLIMATIQUES).find((a) => a.saison === saison);
+  const t = tirage(numeroSemaine(semaine));
+  if (!alea || t >= ALEA_CHANCE) return null;
+  const premierJour = Math.floor((t / ALEA_CHANCE) * 6); // 0 lundi … 5 samedi
+  const [annee = 0, mois = 0, jour = 0] = semaine.split('-').map(Number);
+  return {
+    alea,
+    debut: minuitParis(annee, mois, jour + premierJour),
+    fin: minuitParis(annee, mois, jour + premierJour + ALEA_DUREE_JOURS),
+  };
+}
+
+/** L'aléa en cours à cet instant, ou `null`. */
+export function aleaEnCours(instant: number): AleaClimatique | null {
+  const a = aleaDeLaSemaine(semaineParis(instant));
+  return a && instant >= a.debut && instant < a.fin ? a.alea : null;
+}
+
+/** Bonus (ou malus) en % d'un aléa pour une commune : son profil d'abord, puis grande ville, puis les autres. */
+export function bonusAlea(alea: AleaClimatique, profil: ProfilSaison | null | undefined, population: number): number {
+  const { bonus } = alea;
+  if (profil && bonus[profil] !== undefined) return bonus[profil];
+  if (population >= GRANDE_VILLE_HABITANTS && bonus.grande_ville !== undefined) return bonus.grande_ville;
+  return bonus.autres ?? 0;
+}
+
 // --- Réglages à chaud (dashboard /admin, étape 6) ---
 
 /** Un réglage en % : 100 = normal. Un admin règle chaque valeur entre ÷ 4 et × 4. */
