@@ -56,12 +56,21 @@ export function Boutique({ id, moi }: { id: string; moi: MoiReponse }) {
                     onValider={() => acheter.mutate(ouvert, { onSuccess: () => setChoix(null) })}
                   />
                 </div>
-              ) : o.kind === 'marker_skin' && o.owned > 0 ? (
+              ) : (o.kind === 'marker_skin' || o.kind === 'title') && o.owned > 0 ? (
                 <div className="mt-2 flex items-center gap-2">
-                  {o.equipped && <span className="text-sm font-semibold text-succes">Porté sur la carte</span>}
+                  {o.equipped && (
+                    <span className="text-sm font-semibold text-succes">
+                      {o.kind === 'title' ? 'Affiché à côté de ton nom' : 'Porté sur la carte'}
+                    </span>
+                  )}
                   <button
                     type="button"
-                    onClick={() => equiper.mutate(o.equipped ? null : o.sku)}
+                    onClick={() =>
+                      equiper.mutate({
+                        sku: o.equipped ? null : o.sku,
+                        kind: o.kind === 'title' ? 'title' : 'marker_skin',
+                      })
+                    }
                     disabled={equiper.isPending}
                     className={`${petitBouton} border border-encre/15 hover:bg-brume`}
                   >

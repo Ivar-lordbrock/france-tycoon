@@ -40,6 +40,8 @@ export function useAchatBoutique() {
       Promise.all([
         apres(client, reponse),
         reponse.item.kind === 'marker_skin' ? client.invalidateQueries({ queryKey: ['carte', 'communes'] }) : null,
+        reponse.item.kind === 'title' ? client.invalidateQueries({ queryKey: ['classement'] }) : null,
+        reponse.item.kind === 'title' ? client.invalidateQueries({ queryKey: ['joueur'] }) : null,
       ]),
   });
 }
@@ -48,9 +50,12 @@ export function useAchatBoutique() {
 export function useEquiper() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (sku: string | null) => envoyerJson<BoutiqueReponse>('/api/v1/shop/equip', 'POST', { sku }),
+    mutationFn: (corps: { sku: string | null; kind: 'marker_skin' | 'title' }) =>
+      envoyerJson<BoutiqueReponse>('/api/v1/shop/equip', 'POST', corps),
     onSuccess: (reponse) => {
       client.setQueryData(CLE_BOUTIQUE, reponse);
+      client.invalidateQueries({ queryKey: ['classement'] });
+      client.invalidateQueries({ queryKey: ['joueur'] });
       return client.invalidateQueries({ queryKey: ['carte', 'communes'] });
     },
   });

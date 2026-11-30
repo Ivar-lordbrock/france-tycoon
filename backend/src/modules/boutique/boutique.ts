@@ -21,6 +21,9 @@ import { creerEncaisseur, SAISONS_ACTIVES } from '../income/revenus.ts';
 import { mouvementDejaFait } from '../wallet/idempotence.ts';
 import { type Devise, wallet } from '../wallet/wallet.ts';
 
+/** Ce qui se porte : un style sur la carte, un titre à côté du pseudo. */
+type Portable = 'marker_skin' | 'title';
+
 interface LigneObjet {
   id: number;
   sku: string;
@@ -35,6 +38,7 @@ interface LigneObjet {
 
 interface Effet {
   skin?: string;
+  title?: string;
   build_queue_slots?: number;
   territory_slots?: number;
 }
@@ -55,13 +59,13 @@ export function creerBoutique(db: Base) {
     SELECT shop_item_id AS shopItemId, count(*) AS owned, max(CASE WHEN expires_at > ? THEN expires_at END) AS activeUntil,
       max(is_equipped) AS equipped
     FROM user_items WHERE user_id = ? GROUP BY shop_item_id`);
-  const retirerStyles = db.prepare<[number]>(`
+  const retirerStyles = db.prepare<[number, Portable]>(`
     UPDATE user_items SET is_equipped = 0
-    WHERE user_id = ? AND is_equipped = 1 AND shop_item_id IN (SELECT id FROM shop_items WHERE kind = 'marker_skin')`);
+    WHERE user_id = ? AND is_equipped = 1 AND shop_item_id IN (SELECT id FROM shop_items WHERE kind = ?)`);
   const monStyle = db
-    .prepare<[number, string], number>(`
+    .prepare<[number, string, Portable], number>(`
       SELECT ui.id FROM user_items AS ui JOIN shop_items AS si ON si.id = ui.shop_item_id
-      WHERE ui.user_id = ? AND si.sku = ? AND si.kind = 'marker_skin' LIMIT 1`)
+      WHERE ui.user_id = ? AND si.sku = ? AND si.kind = ? LIMIT 1`)
     .pluck();
   const porter = db.prepare<[number]>('UPDATE user_items SET is_equipped = 1 WHERE id = ?');
   const effetEnCours = db
@@ -120,24 +124,31 @@ export function creerBoutique(db: Base) {
     return objets.all().map(({ id, effect, ...o }) => ({
       ...o,
       skin: o.kind === 'marker_skin' ? ((JSON.parse(effect) as Effet).skin ?? null) : null,
+      title: o.kind === 'title' ? ((JSON.parse(effect) as Effet).title ?? null) : null,
       owned: miens.get(id)?.owned ?? 0,
       activeUntil: miens.get(id)?.activeUntil ?? null,
       equipped: miens.get(id)?.equipped === 1,
     }));
   }
 
-  /** Un seul style porté à la fois ; `null` : plus aucun. Le style se voit sur la carte, pour tous. */
-  function porterStyle(moi: number, sku: string | null) {
-    retirerStyles.run(moi);
+  /** Un seul style et un seul titre portés à la fois ; `null` : plus aucun. Vus par tous (carte, classement). */
+  function porterStyle(moi: number, sku: string | null, sorte: Portable = 'marker_skin') {
+    retirerStyles.run(moi, sorte);
     if (sku === null) return;
-    const id = monStyle.get(moi, sku);
-    if (!id) throw new ErreurMetier('SHOP_ITEM_UNAVAILABLE', 404, 'Tu n’as pas ce style.');
+    const id = monStyle.get(moi, sku, sorte);
+    if (!id) {
+      throw new ErreurMetier(
+        'SHOP_ITEM_UNAVAILABLE',
+        404,
+        sorte === 'title' ? 'Tu n’as pas ce titre.' : 'Tu n’as pas ce style.',
+      );
+    }
     porter.run(id);
   }
 
-  /** POST /shop/equip : porter un de mes styles (ou aucun). Marche même boutique fermée. */
-  function equiper(moi: number, sku: string | null, maintenant: number): ObjetBoutique[] {
-    db.transaction(() => porterStyle(moi, sku)).immediate();
+  /** POST /shop/equip : porter un de mes styles ou titres (ou aucun). Marche même boutique fermée. */
+  function equiper(moi: number, sku: string | null, sorte: Portable, maintenant: number): ObjetBoutique[] {
+    db.transaction(() => porterStyle(moi, sku, sorte)).immediate();
     return catalogue(moi, maintenant);
   }
 
@@ -181,7 +192,8 @@ export function creerBoutique(db: Base) {
         plusDePlaces.run(effet.territory_slots ?? 1, moi);
         recalculerLimite(moi);
       }
-      if (o.kind === 'marker_skin') porterStyle(moi, o.sku); // un style acheté se porte tout de suite
+      // Un style ou un titre acheté se porte tout de suite.
+      if (o.kind === 'marker_skin' || o.kind === 'title') porterStyle(moi, o.sku, o.kind);
     }).immediate();
 
     const item = catalogue(moi, maintenant).find((x) => x.sku === sku);

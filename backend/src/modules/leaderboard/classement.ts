@@ -73,6 +73,8 @@ const CLASSES = `
   WITH classes AS (
     SELECT u.id, u.pseudo, u.avatar_url AS avatar, u.marker_color AS markerColor, u.net_worth AS netWorth,
       u.rank_level AS rankLevel,
+      (SELECT json_extract(si.effect, '$.title') FROM user_items AS ui JOIN shop_items AS si ON si.id = ui.shop_item_id
+        WHERE ui.user_id = u.id AND ui.is_equipped = 1 AND si.kind = 'title' LIMIT 1) AS title,
       (SELECT count(*) FROM territories WHERE owner_id = u.id) AS territories,
       row_number() OVER (ORDER BY u.net_worth DESC, u.created_at, u.id) AS rank
     FROM users AS u
@@ -100,8 +102,10 @@ export function creerClassement(db: Base) {
 
   const joueur = db.prepare<[string], Omit<ProfilPublic, 'nationalRank' | 'territories'> & { id: number }>(`
     SELECT id, pseudo, avatar_url AS avatar, marker_color AS markerColor, rank_level AS rankLevel,
-      net_worth AS netWorth, created_at AS createdAt
-    FROM users WHERE pseudo = ? AND status IN ('active', 'dormant')`);
+      net_worth AS netWorth, created_at AS createdAt,
+      (SELECT json_extract(si.effect, '$.title') FROM user_items AS ui JOIN shop_items AS si ON si.id = ui.shop_item_id
+        WHERE ui.user_id = u.id AND ui.is_equipped = 1 AND si.kind = 'title' LIMIT 1) AS title
+    FROM users AS u WHERE pseudo = ? AND status IN ('active', 'dormant')`);
   const devant = db
     .prepare<{ id: number; patrimoine: number; creeLe: number }, number>(`
       SELECT count(*) FROM users
