@@ -193,6 +193,7 @@ LIMIT 3000;
 
 - **`shop_items`** : skins de marqueurs, 2ᵉ file de construction, boost de revenus temporaire, emplacement de territoire. La boutique est fermée tant qu'aucun objet n'a `is_active = 1` (`backend/src/modules/boutique/`). Les objets « de puissance » ont aussi un prix en cash.
 - **`user_items`** : objets achetés (`source = 'shop'`), `expires_at` pour les boosts, `is_equipped` pour les skins. Un boost de revenu compte comme un événement réservé au joueur dans son calendrier des réglages (`reglages/calendrier.ts`, `income_pct` de l'effet) : il entre dans ses revenus de `acquired_at` à `expires_at`.
+- **`territory_festivals`** (migration 024) : fêtes locales payées en gemmes. Une à la fois par commune ; `income_pct` est figé à l'achat (30, ou 45 en haute saison) et le revenu de la commune monte de ce % entre `starts_at` et `ends_at`, pour l'organisateur seulement (`user_id`), tant qu'il la possède.
 - **`payment_orders`** : commandes Stripe (V2). Le webhook Stripe créditera les gemmes via `wallet.apply(..., reason: 'gems_purchase')`.
 
 ### Exploitation

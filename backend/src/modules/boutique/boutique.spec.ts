@@ -1,4 +1,10 @@
-import { achatBoutiqueReponseSchema, boutiqueReponseSchema, moiReponseSchema } from '@france-tycoon/shared';
+import {
+  achatBoutiqueReponseSchema,
+  boutiqueReponseSchema,
+  ficheCommuneSchema,
+  moiReponseSchema,
+  portefeuilleReponseSchema,
+} from '@france-tycoon/shared';
 import { describe, expect, it } from 'vitest';
 import { appDeTest, baseDeTest, connecter } from '../../outils-test/base.ts';
 import { insererCommunes } from '../../outils-test/communes.ts';
@@ -23,7 +29,9 @@ async function partie(enVente = ['boost_revenu_10_24h', 'file_construction_2', '
     });
   const lire = async (url: string, cookie: string | undefined = alice.cookie) =>
     (await app.inject({ method: 'GET', url: `/api/v1${url}`, headers: cookie ? { cookie } : {} })).json();
-  return { db, app, alice, donner, acheter, lire };
+  const poster = (url: string, payload: object) =>
+    app.inject({ method: 'POST', url: `/api/v1/shop${url}`, headers: { cookie: alice.cookie }, payload });
+  return { db, app, alice, donner, acheter, lire, poster };
 }
 
 describe('boutique (5.8)', () => {
@@ -111,5 +119,56 @@ describe('boutique (5.8)', () => {
     expect(cal.a(debut + 86_400).income).toBe(100);
     // Sans le joueur (bandeau des événements, autres joueurs) : rien.
     expect(creerLecteurCalendrier(db)(debut + 60).a(debut + 60).income).toBe(100);
+  });
+
+  it('une fête dans ma commune : +30 % pendant 24 h, une à la fois, chez moi seulement', async () => {
+    const { db, alice, donner, lire, poster } = await partie();
+    donner(40);
+    expect((await poster('/festival', { insee: '42001' })).json().error.code).toBe('FORBIDDEN');
+    expect((await poster('/festival', { insee: '99999' })).json().error.code).toBe('TERRITORY_NOT_FOUND');
+
+    db.prepare('UPDATE territories SET owner_id = ?, acquired_at = 1 WHERE insee_code = ?').run(alice.id, '42001');
+    const sans = moiReponseSchema.parse(await lire('/me')).incomePerHour;
+    const avant = Math.floor(Date.now() / 1000);
+    expect(portefeuilleReponseSchema.parse((await poster('/festival', { insee: '42001' })).json()).wallet.gems).toBe(
+      25,
+    );
+    expect(moiReponseSchema.parse(await lire('/me')).incomePerHour).toBe(Math.round((sans * 130) / 100));
+    const { festival } = ficheCommuneSchema.parse(await lire('/territories/42001'));
+    expect(festival?.pct).toBe(30);
+    expect(festival?.until).toBeGreaterThanOrEqual(avant + 86_400);
+
+    const encore = await poster('/festival', { insee: '42001' });
+    expect(encore.statusCode).toBe(409);
+    expect(encore.json().error.code).toBe('SHOP_LIMIT_REACHED');
+    expect(db.prepare("SELECT ref_type FROM wallet_transactions WHERE reason = 'shop_purchase'").pluck().all()).toEqual(
+      ['territory_festival'],
+    );
+  });
+
+  it('accélérer finit un chantier s’il reste 2 h au plus : 1 gemme par tranche de 10 min', async () => {
+    const { db, alice, donner, poster } = await partie();
+    db.prepare('UPDATE territories SET owner_id = ?, acquired_at = 1 WHERE insee_code = ?').run(alice.id, '42001');
+    const maintenant = Math.floor(Date.now() / 1000);
+    const id = db
+      .prepare(`
+        INSERT INTO buildings (territory_id, building_type_id, level, target_level, works_started_at, works_ends_at,
+          works_cost, invested_cash)
+        SELECT t.id, bt.id, 0, 1, ?, ?, 1000, 1000 FROM territories AS t, building_types AS bt
+        WHERE t.insee_code = '42001' AND bt.code = 'residence' RETURNING id`)
+      .pluck()
+      .get(maintenant, maintenant + 3 * 3_600) as number;
+    donner(20);
+    const tot = await poster('/speedup', { buildingId: id });
+    expect(tot.statusCode).toBe(409);
+    expect(tot.json().error.code).toBe('SHOP_LIMIT_REACHED');
+
+    db.prepare('UPDATE buildings SET works_ends_at = ? WHERE id = ?').run(maintenant + 30 * 60, id);
+    expect(portefeuilleReponseSchema.parse((await poster('/speedup', { buildingId: id })).json()).wallet.gems).toBe(17);
+    expect(db.prepare('SELECT level, target_level AS cible FROM buildings WHERE id = ?').get(id)).toEqual({
+      level: 1,
+      cible: null,
+    });
+    expect((await poster('/speedup', { buildingId: id })).json().error.code).toBe('NO_WORKS_IN_PROGRESS');
   });
 });
