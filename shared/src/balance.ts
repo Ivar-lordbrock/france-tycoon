@@ -250,6 +250,35 @@ export function pctFete(pctSaisonCommune: number): number {
   return pctSaisonCommune > 100 ? FETE_PCT_HAUTE_SAISON : FETE_PCT;
 }
 
+/**
+ * Les 4 fêtes de la fiche (5.8), toutes une à la fois par commune :
+ * - locale : 24 h, +30 % (+45 % en haute saison) ;
+ * - longue : la même pendant 48 h ;
+ * - noel (marché de Noël) : 24 h, seulement la semaine d'hiver, +35 % (+50 % en montagne) ;
+ * - intercommunale : 24 h, +20 % sur chaque commune de la communauté (5.14).
+ */
+export const SORTES_FETE = ['locale', 'longue', 'noel', 'intercommunale'] as const;
+export type SorteFete = (typeof SORTES_FETE)[number];
+export const FETES: Record<SorteFete, { nom: string; prix: number; dureeS: number }> = {
+  locale: { nom: 'Fête locale', prix: FETE_PRIX_GEMMES, dureeS: FETE_DUREE_S },
+  longue: { nom: 'Grande fête', prix: 25, dureeS: 48 * 3_600 },
+  noel: { nom: 'Marché de Noël', prix: 20, dureeS: 24 * 3_600 },
+  intercommunale: { nom: 'Fête intercommunale', prix: 45, dureeS: 24 * 3_600 },
+};
+export const FETE_PCT_INTERCOMMUNALE = 20;
+export const NOEL_PCT = 35;
+export const NOEL_PCT_MONTAGNE = 50;
+
+/** % d'une fête selon sa sorte, la saison de la commune (`pctSaison`) et son profil. */
+export function pctFeteSorte(sorte: SorteFete, pctSaisonCommune: number, profil: ProfilSaison | null): number {
+  if (sorte === 'noel') return profil === 'montagne' ? NOEL_PCT_MONTAGNE : NOEL_PCT;
+  if (sorte === 'intercommunale') return FETE_PCT_INTERCOMMUNALE;
+  return pctFete(pctSaisonCommune);
+}
+
+/** Blason du joueur (5.8) : payé une fois, puis modifiable sans frais. */
+export const BLASON_PRIX_GEMMES = 40;
+
 /** On n'accélère que la fin d'un chantier : au plus 2 h restantes, 1 gemme par tranche de 10 min commencée. */
 export const ACCELERATION_MAX_S = 2 * 3_600;
 export const ACCELERATION_PAS_S = 600;

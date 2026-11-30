@@ -6,6 +6,7 @@ import { useFiche, useMoi } from '../api/compte.ts';
 import { suivre } from '../api/quetes.ts';
 import { type OngletFiche, useCarte } from '../etat/carte.ts';
 import { useMaintenant } from '../etat/horloge.ts';
+import { Blason } from '../hud/Blason.tsx';
 import { BoutonFermer } from '../hud/Dock.tsx';
 import { clair } from '../map/style.ts';
 import { ActionsFiche } from './ActionsFiche.tsx';
@@ -88,7 +89,17 @@ export function FicheCommune() {
       className={`${cadre} flex min-h-0 flex-col overflow-hidden max-md:max-h-[60dvh]`}
     >
       <header className="flex shrink-0 items-center gap-4 bg-[radial-gradient(120%_140%_at_0%_0%,rgb(255_255_255/0.07),transparent_60%)] py-5 pr-14 pl-5 max-md:gap-3.5 max-md:pb-3 max-md:pl-[18px]">
-        <Silhouette insee={fiche.insee} couleur={couleur ? clair(couleur) : null} />
+        <div className="relative shrink-0">
+          <Silhouette insee={fiche.insee} couleur={couleur ? clair(couleur) : null} />
+          {fiche.owner?.coatOfArms && (
+            <Blason
+              blason={fiche.owner.coatOfArms}
+              taille={30}
+              titre={`Blason de ${fiche.owner.pseudo}`}
+              className="absolute -right-2 -bottom-2 drop-shadow"
+            />
+          )}
+        </div>
         <div className="min-w-0">
           <p className="mb-1.5 flex flex-wrap gap-1.5 text-xs font-bold">
             <span className="inline-flex items-center gap-1.5 rounded-lg bg-encre/10 px-2.5 py-0.5">

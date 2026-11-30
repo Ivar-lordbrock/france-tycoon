@@ -55,8 +55,9 @@ describe('exécuteur de migrations', () => {
       '027_titres_de_maire.sql',
       '028_annonce_boutique.sql',
       '029_jumelages.sql',
+      '030_boutique_fetes_titres_blason.sql',
     ]);
-    expect(versionDuSchema(db)).toBe('029');
+    expect(versionDuSchema(db)).toBe('030');
     expect(db.prepare('SELECT count(*) FROM building_types').pluck().get()).toBe(7);
     const traces = db.prepare('SELECT version, name, length(checksum) AS l FROM schema_migrations').all();
     expect(traces).toEqual([
@@ -89,6 +90,7 @@ describe('exécuteur de migrations', () => {
       { version: '027', name: '027_titres_de_maire.sql', l: 64 },
       { version: '028', name: '028_annonce_boutique.sql', l: 64 },
       { version: '029', name: '029_jumelages.sql', l: 64 },
+      { version: '030', name: '030_boutique_fetes_titres_blason.sql', l: 64 },
     ]);
   });
 
@@ -246,6 +248,20 @@ describe('exécuteur de migrations', () => {
     expect(db.prepare('SELECT count(*) FROM shop_items WHERE is_active = 1').pluck().get()).toBe(6);
   });
 
+  it('030 met en vente 5 titres et le boost de 7 jours ; le blason se garde en JSON', () => {
+    const db = ouvrirBase(':memory:');
+    appliquerMigrations(db);
+    const vente = (sorte: string) =>
+      db.prepare('SELECT count(*) FROM shop_items WHERE kind = ? AND is_active = 1').pluck().get(sorte);
+    expect([vente('title'), vente('income_boost')]).toEqual([8, 2]);
+    expect(
+      db.prepare("SELECT price_gems, duration_seconds FROM shop_items WHERE sku = 'boost_revenu_10_7j'").raw().get(),
+    ).toEqual([150, 604_800]);
+    db.exec(`INSERT INTO users (google_id, email, pseudo) VALUES ('g1', 'a@exemple.fr', 'Alice')`);
+    expect(() => db.exec(`UPDATE users SET coat_of_arms = 'pas du json'`)).toThrow(/CHECK/);
+    db.exec(`UPDATE users SET coat_of_arms = '{"partition":"plein","colors":["or","or"],"charge":"coq"}'`);
+  });
+
   it('027 refait shop_items pour les titres sans perdre un achat ; 028 annonce la boutique', () => {
     const avant027 = lireMigrations().filter((m) => m.name < '027');
     const db = ouvrirBase(':memory:');
@@ -256,7 +272,8 @@ describe('exécuteur de migrations', () => {
     const achats = () => db.prepare('SELECT * FROM user_items').all();
     const avant = achats();
 
-    appliquerMigrations(db);
+    const jusqua029 = lireMigrations().filter((m) => m.name < '030');
+    appliquerMigrations(db, dossierMigrations(Object.fromEntries(jusqua029.map((m) => [m.name, m.sql]))));
 
     expect(achats()).toEqual(avant);
     expect(db.pragma('foreign_key_check')).toEqual([]);

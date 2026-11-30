@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { SORTES_FETE } from '../balance.ts';
+import { blasonSchema } from './blason.ts';
 import { portefeuilleSchema } from './economie.ts';
 
 // Boutique (docs/04 § Boutique, docs/05 § 5.8) : du confort ou du style, jamais la victoire.
@@ -49,7 +51,7 @@ export type AchatBoutiqueCorps = z.infer<typeof achatBoutiqueCorpsSchema>;
 
 // POST /shop/festival — une fête dans une de mes communes ; POST /shop/speedup — finir un de mes chantiers
 
-export const feteCorpsSchema = z.object({ insee: z.string().length(5) });
+export const feteCorpsSchema = z.object({ insee: z.string().length(5), kind: z.enum(SORTES_FETE).default('locale') });
 export type FeteCorps = z.infer<typeof feteCorpsSchema>;
 export const accelerationCorpsSchema = z.object({ buildingId: entier.positive() });
 export type AccelerationCorps = z.infer<typeof accelerationCorpsSchema>;
@@ -63,6 +65,11 @@ export const equiperCorpsSchema = z.object({
   kind: z.enum(['marker_skin', 'title']).default('marker_skin'),
 });
 export type EquiperCorps = z.infer<typeof equiperCorpsSchema>;
+
+// PUT /shop/coat-of-arms — créer (payant la première fois) ou modifier mon blason
+
+export const blasonReponseSchema = z.object({ coatOfArms: blasonSchema, wallet: portefeuilleSchema });
+export type BlasonReponse = z.infer<typeof blasonReponseSchema>;
 
 export const achatBoutiqueReponseSchema = z.object({ item: objetBoutiqueSchema, wallet: portefeuilleSchema });
 export type AchatBoutiqueReponse = z.infer<typeof achatBoutiqueReponseSchema>;

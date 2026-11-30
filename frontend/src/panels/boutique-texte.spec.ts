@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { effetObjet, etatObjet, gemmes } from './boutique-texte.ts';
+import { boutonFete, effetObjet, etatObjet, gemmes, noteFete } from './boutique-texte.ts';
 import { entier } from './fiche-texte.ts';
 
 describe('textes de la boutique', () => {
@@ -13,6 +13,18 @@ describe('textes de la boutique', () => {
     expect(etatObjet({ owned: 1, maxPerUser: null, activeUntil: 10_000 }, 10_000)).toBeNull();
     expect(etatObjet({ owned: 1, maxPerUser: 1, activeUntil: null }, 0)).toBe('Déjà à toi');
     expect(etatObjet({ owned: 0, maxPerUser: 1, activeUntil: null }, 0)).toBeNull();
+  });
+
+  it('décrit les 4 fêtes', () => {
+    expect(boutonFete('locale')).toBe('Organiser une fête · 15 gemmes');
+    expect(boutonFete('longue')).toBe('Grande fête (48 h) · 25 gemmes');
+    expect(noteFete('longue', null)).toBe(
+      '+30 % de revenu sur cette commune pendant 2 j (+45 % si c’est sa haute saison).',
+    );
+    expect(noteFete('noel', null)).toMatch(/^\+35 % .* \(\+50 % en montagne\)\. Seulement en hiver\.$/);
+    expect(noteFete('intercommunale', 'CC du Bocage')).toBe(
+      '+20 % de revenu sur chaque commune de CC du Bocage pendant 1 j.',
+    );
   });
 
   it('accorde les gemmes', () => {

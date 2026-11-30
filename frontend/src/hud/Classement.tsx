@@ -8,6 +8,7 @@ import { allerALaCommune } from '../panels/aller-a-la-commune.ts';
 import { nomRang, place } from '../panels/classement-texte.ts';
 import { tycoons } from '../panels/fiche-texte.ts';
 import { ilYa } from '../panels/notifications-texte.ts';
+import { Blason } from './Blason.tsx';
 
 const communes = (n: number) => `${n} commune${n > 1 ? 's' : ''}`;
 
@@ -70,7 +71,11 @@ function ListeClassement({ portee, onJoueur }: { portee: PorteeClassement; onJou
         className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-brume/60 ${l.pseudo === me?.pseudo ? 'bg-brume' : ''}`}
       >
         <span className="w-7 shrink-0 text-right text-ardoise tabular-nums">{l.rank}</span>
-        <span className="size-2.5 shrink-0 rounded-full" style={{ background: l.markerColor }} aria-hidden="true" />
+        {l.coatOfArms ? (
+          <Blason blason={l.coatOfArms} taille={16} />
+        ) : (
+          <span className="size-2.5 shrink-0 rounded-full" style={{ background: l.markerColor }} aria-hidden="true" />
+        )}
         <span className="min-w-0 flex-1">
           <span className="block truncate font-semibold">
             {l.pseudo}
@@ -130,11 +135,15 @@ function ProfilJoueur({ pseudo, onRetour, onChoisi }: { pseudo: string; onRetour
       <>
         <div className="px-3 pb-2">
           <p className="flex items-center gap-1.5 font-semibold">
-            <span
-              className="size-2.5 shrink-0 rounded-full"
-              style={{ background: data.markerColor }}
-              aria-hidden="true"
-            />
+            {data.coatOfArms ? (
+              <Blason blason={data.coatOfArms} taille={28} titre={`Blason de ${data.pseudo}`} />
+            ) : (
+              <span
+                className="size-2.5 shrink-0 rounded-full"
+                style={{ background: data.markerColor }}
+                aria-hidden="true"
+              />
+            )}
             <span className="truncate">{data.pseudo}</span>
           </p>
           {data.title && <p className="text-sm font-semibold text-[#c4b5fd]">{data.title}</p>}

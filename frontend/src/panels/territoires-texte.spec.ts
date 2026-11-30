@@ -81,8 +81,12 @@ describe('aperçus de l’achat et de la vente', () => {
 
   it('reconnaît ma commune, bouclier ou OPA compris', () => {
     expect(estAMoi(fiche)).toBe(false);
-    expect(estAMoi({ owner: { pseudo: 'Alice', markerColor: '#000000', avatarUrl: null, isMe: true } })).toBe(true);
-    expect(estAMoi({ owner: { pseudo: 'Bob', markerColor: '#000000', avatarUrl: null, isMe: false } })).toBe(false);
+    expect(
+      estAMoi({ owner: { pseudo: 'Alice', markerColor: '#000000', avatarUrl: null, isMe: true, coatOfArms: null } }),
+    ).toBe(true);
+    expect(
+      estAMoi({ owner: { pseudo: 'Bob', markerColor: '#000000', avatarUrl: null, isMe: false, coatOfArms: null } }),
+    ).toBe(false);
   });
 });
 

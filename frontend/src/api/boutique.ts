@@ -1,4 +1,11 @@
-import type { AchatBoutiqueReponse, BoutiqueReponse, PortefeuilleReponse } from '@france-tycoon/shared';
+import type {
+  AchatBoutiqueReponse,
+  Blason,
+  BlasonReponse,
+  BoutiqueReponse,
+  PortefeuilleReponse,
+  SorteFete,
+} from '@france-tycoon/shared';
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { envoyerJson, lireJson } from './client.ts';
 import { poserPortefeuille } from './territoires.ts';
@@ -61,14 +68,34 @@ export function useEquiper() {
   });
 }
 
-/** Une fête dans une de mes communes. */
+/** Une fête dans une de mes communes ; l'intercommunale fait relire toutes les fiches (sa communauté). */
 export function useFete() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ insee, cle }: { insee: string; cle: string }) =>
-      envoyerJson<PortefeuilleReponse>('/api/v1/shop/festival', 'POST', { insee }, { cle }),
-    onSuccess: (reponse, { insee }) => apres(client, reponse, insee),
+    mutationFn: ({ insee, kind, cle }: { insee: string; kind: SorteFete; cle: string }) =>
+      envoyerJson<PortefeuilleReponse>('/api/v1/shop/festival', 'POST', { insee, kind }, { cle }),
+    onSuccess: (reponse, { insee, kind }) =>
+      Promise.all([
+        apres(client, reponse, insee),
+        kind === 'intercommunale' ? client.invalidateQueries({ queryKey: ['fiche'] }) : null,
+      ]),
     onError: (_e, { insee }) => client.invalidateQueries({ queryKey: ['fiche', insee] }),
+  });
+}
+
+/** Créer (payant la première fois) ou modifier mon blason : fiches, classement et profils sont relus. */
+export function useBlason() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ blason, cle }: { blason: Blason; cle: string }) =>
+      envoyerJson<BlasonReponse>('/api/v1/shop/coat-of-arms', 'PUT', blason, { cle }),
+    onSuccess: (reponse) =>
+      Promise.all([
+        apres(client, reponse),
+        client.invalidateQueries({ queryKey: ['fiche'] }),
+        client.invalidateQueries({ queryKey: ['classement'] }),
+        client.invalidateQueries({ queryKey: ['joueur'] }),
+      ]),
   });
 }
 

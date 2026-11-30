@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { CATEGORIES_INFRA, PROFILS_SAISON } from '../balance.ts';
 import { ZONE_CODES } from '../zones.ts';
+import { blasonSchema } from './blason.ts';
 import { ETATS_TERRITOIRE } from './carte.ts';
 import { CODES_ERREUR } from './erreurs.ts';
 
@@ -64,7 +65,14 @@ export const ficheCommuneSchema = z.object({
   buildingSlots: z.object({ total: entier.positive(), used: entier.nonnegative() }),
   state: z.enum(ETATS_TERRITOIRE),
   owner: z
-    .object({ pseudo: z.string(), markerColor: z.string(), avatarUrl: z.string().nullable(), isMe: z.boolean() })
+    .object({
+      pseudo: z.string(),
+      markerColor: z.string(),
+      avatarUrl: z.string().nullable(),
+      isMe: z.boolean(),
+      /** Blason du propriétaire (5.8), affiché comme drapeau de la commune ; `null` s'il n'en a pas. */
+      coatOfArms: blasonSchema.nullable(),
+    })
     .nullable(),
   isCapital: z.boolean(),
   /** Fin du bouclier en cours (secondes Unix), `null` s'il n'y en a pas. */

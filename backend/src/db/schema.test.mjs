@@ -42,8 +42,8 @@ test('les catalogues sont remplis', () => {
   assert.ok(count('daily_quests') >= 9);
   assert.equal(
     db.prepare('SELECT count(*) AS n FROM shop_items WHERE is_active = 1').get().n,
-    9,
-    'boutique ouverte (025), 3 titres (027)',
+    15,
+    'boutique ouverte (025), 3 titres (027), 5 titres et boost 7 jours (030)',
   );
 });
 

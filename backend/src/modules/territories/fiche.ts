@@ -6,6 +6,7 @@ import {
   type EtatTerritoire,
   equipementsRetenus,
   type FicheCommune,
+  lireBlason,
   type ProfilSaison,
   prixAchat,
   prixVenteEtat,
@@ -53,6 +54,7 @@ interface LigneTerritoire {
   ownerPseudo: string | null;
   ownerColor: string | null;
   ownerAvatar: string | null;
+  ownerCoat: string | null;
 }
 
 interface LigneBatiment extends LigneBatimentRevenu {
@@ -70,7 +72,7 @@ export function creerLecteurFiche(db: Base) {
       t.region_type AS regionType, t.population, t.area_km2 AS areaKm2, t.season_profile AS seasonProfile, t.center_lat AS lat, t.center_lng AS lng,
       t.infra_score AS infraScore, t.base_value AS baseValue, t.forced_price AS forcedPrice, t.building_slots AS slots, t.owner_id AS ownerId,
       t.fortification_value AS fortification, t.shield_until AS shieldUntil, t.is_capital AS isCapital, t.acquired_price AS acquiredPrice,
-      u.pseudo AS ownerPseudo, u.marker_color AS ownerColor, u.avatar_url AS ownerAvatar,
+      u.pseudo AS ownerPseudo, u.marker_color AS ownerColor, u.avatar_url AS ownerAvatar, u.coat_of_arms AS ownerCoat,
       c.id AS communityId, c.name AS communityName
     FROM territories AS t LEFT JOIN users AS u ON u.id = t.owner_id
     LEFT JOIN communities AS c ON c.id = t.community_id
@@ -178,6 +180,7 @@ export function creerLecteurFiche(db: Base) {
               markerColor: t.ownerColor ?? '#2563eb',
               avatarUrl: t.ownerAvatar,
               isMe: t.ownerId === moi,
+              coatOfArms: lireBlason(t.ownerCoat),
             },
       isCapital: t.isCapital === 1,
       shieldUntil: bouclier,
