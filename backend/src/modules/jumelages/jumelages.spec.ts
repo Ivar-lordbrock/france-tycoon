@@ -58,12 +58,13 @@ describe('jumelages', () => {
     expect(await revenu(alice.cookie)).toBe(avant.alice);
 
     expect((await accepter(id, alice.cookie)).statusCode).toBe(409); // c'est Bruno qui accepte
-    expect((await accepter(id)).json()).toEqual({ id, status: 'active' });
+    expect((await accepter(id)).json()).toEqual({ id, status: 'active', pct: 10 });
     expect((await messages(alice.cookie))[0]?.payload).toMatchObject({ event: 'accepted', pseudo: 'Bruno' });
     expect((await fiche('43002')).twinning).toMatchObject({
       status: 'active',
       pct: 10,
       partner: { insee: '43001', name: 'Commune A', pseudo: 'Alice' },
+      distanceKm: 0,
     });
     expect(await revenu(alice.cookie)).toBeGreaterThan(avant.alice);
     expect(await revenu(bruno.cookie)).toBeGreaterThan(avant.bruno);
@@ -119,6 +120,21 @@ describe('jumelages', () => {
     expect(
       db.prepare('SELECT count(*) FROM notifications WHERE user_id = ? AND kind = ?').pluck().get(alice.id, 'twinning'),
     ).toBe(1); // seulement « accepté »
+  });
+
+  it('plus les communes sont loin, plus le bonus monte : +20 % au-delà de 500 km', async () => {
+    const { db, bruno, donner, proposer, accepter, fiche, messages } = await partie();
+    insererCommunes(db, [{ insee: '43005', nom: 'Commune E', carre: [-4.55, 48.35, 0.1] }]); // vers Brest
+    donner('43005', bruno.id);
+
+    const envoi = (await proposer('43001', '43005')).json();
+
+    expect(envoi).toMatchObject({ status: 'proposed', pct: 20 });
+    expect((await messages(bruno.cookie))[0]?.payload).toMatchObject({ event: 'proposed', pct: 20 });
+    await accepter(envoi.id);
+    const j = (await fiche('43005', bruno.cookie)).twinning;
+    expect(j?.pct).toBe(20);
+    expect(j?.distanceKm).toBeGreaterThan(500);
   });
 
   it('une proposition en attente s’annule quand une des communes change de propriétaire', async () => {

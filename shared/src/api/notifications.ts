@@ -119,6 +119,8 @@ export const contenuJumelageSchema = z.object({
   otherInsee: z.string(),
   otherName: z.string(),
   pseudo: z.string().nullable(),
+  /** Bonus de revenu pour les deux communes (`proposed` et `accepted`). */
+  pct: z.number().int().positive().optional(),
 });
 export type ContenuJumelage = z.infer<typeof contenuJumelageSchema>;
 
