@@ -52,8 +52,9 @@ describe('exécuteur de migrations', () => {
       '024_fetes_locales.sql',
       '025_boutique_ouverte.sql',
       '026_boutique_sans_annonce.sql',
+      '027_titres_de_maire.sql',
     ]);
-    expect(versionDuSchema(db)).toBe('026');
+    expect(versionDuSchema(db)).toBe('027');
     expect(db.prepare('SELECT count(*) FROM building_types').pluck().get()).toBe(7);
     const traces = db.prepare('SELECT version, name, length(checksum) AS l FROM schema_migrations').all();
     expect(traces).toEqual([
@@ -83,6 +84,7 @@ describe('exécuteur de migrations', () => {
       { version: '024', name: '024_fetes_locales.sql', l: 64 },
       { version: '025', name: '025_boutique_ouverte.sql', l: 64 },
       { version: '026', name: '026_boutique_sans_annonce.sql', l: 64 },
+      { version: '027', name: '027_titres_de_maire.sql', l: 64 },
     ]);
   });
 
@@ -234,9 +236,38 @@ describe('exécuteur de migrations', () => {
     expect(db.prepare("SELECT status FROM roadmap_features WHERE code = 'gemmes'").pluck().get()).toBe('released');
 
     // 026 retire l'annonce (ouverture sans le dire), le reste ne bouge pas.
-    appliquerMigrations(db);
+    const jusqua026 = lireMigrations().filter((m) => m.name < '027');
+    appliquerMigrations(db, dossierMigrations(Object.fromEntries(jusqua026.map((m) => [m.name, m.sql]))));
     expect(db.prepare("SELECT count(*) FROM notifications WHERE kind = 'announcement'").pluck().get()).toBe(0);
     expect(db.prepare('SELECT count(*) FROM shop_items WHERE is_active = 1').pluck().get()).toBe(6);
+  });
+
+  it('027 refait shop_items pour les titres sans perdre un achat', () => {
+    const avant027 = lireMigrations().filter((m) => m.name < '027');
+    const db = ouvrirBase(':memory:');
+    appliquerMigrations(db, dossierMigrations(Object.fromEntries(avant027.map((m) => [m.name, m.sql]))));
+    db.exec(`INSERT INTO users (google_id, email, pseudo) VALUES ('g1', 'a@exemple.fr', 'Alice')`);
+    db.exec(`INSERT INTO user_items (id, user_id, shop_item_id, acquired_at, expires_at, is_equipped, source)
+      SELECT 7, 1, id, 100, NULL, 1, 'shop' FROM shop_items WHERE sku = 'skin_tour_eiffel'`);
+    const achats = () => db.prepare('SELECT * FROM user_items').all();
+    const avant = achats();
+
+    appliquerMigrations(db);
+
+    expect(achats()).toEqual(avant);
+    expect(db.pragma('foreign_key_check')).toEqual([]);
+    expect(db.pragma('foreign_keys', { simple: true })).toBe(1);
+    expect(
+      db
+        .prepare("SELECT sku, price_gems FROM shop_items WHERE kind = 'title' AND is_active = 1 ORDER BY id")
+        .raw()
+        .all(),
+    ).toEqual([
+      ['titre_maire_batisseur', 20],
+      ['titre_roi_du_terroir', 30],
+      ['titre_seigneur_ronds_points', 40],
+    ]);
+    expect(db.prepare('SELECT count(*) FROM shop_items').pluck().get()).toBe(9);
   });
 
   it('003 donne un territoire de plus aux joueurs déjà inscrits (4 au départ)', () => {

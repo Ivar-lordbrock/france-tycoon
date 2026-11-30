@@ -72,7 +72,10 @@ function ListeClassement({ portee, onJoueur }: { portee: PorteeClassement; onJou
         <span className="w-7 shrink-0 text-right text-ardoise tabular-nums">{l.rank}</span>
         <span className="size-2.5 shrink-0 rounded-full" style={{ background: l.markerColor }} aria-hidden="true" />
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-semibold">{l.pseudo}</span>
+          <span className="block truncate font-semibold">
+            {l.pseudo}
+            {l.title && <span className="font-normal text-[#c4b5fd]"> · {l.title}</span>}
+          </span>
           <span className="block text-xs text-ardoise">
             {nomRang(l.rankLevel)} · {communes(l.territories)}
           </span>
@@ -134,6 +137,7 @@ function ProfilJoueur({ pseudo, onRetour, onChoisi }: { pseudo: string; onRetour
             />
             <span className="truncate">{data.pseudo}</span>
           </p>
+          {data.title && <p className="text-sm font-semibold text-[#c4b5fd]">{data.title}</p>}
           <p className="text-sm text-ardoise">
             {nomRang(data.rankLevel)} · {place(data.nationalRank)} en France
           </p>

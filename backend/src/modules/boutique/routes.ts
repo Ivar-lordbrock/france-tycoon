@@ -32,7 +32,7 @@ export const routesBoutique: FastifyPluginAsyncZod = async (app) => {
   );
 
   app.post('/equip', { schema: { body: equiperCorpsSchema, response: { 200: boutiqueReponseSchema } } }, (req) => ({
-    items: boutique.equiper(exigerJoueur(req), req.body.sku, maintenant()),
+    items: boutique.equiper(exigerJoueur(req), req.body.sku, req.body.kind, maintenant()),
   }));
 
   app.post('/festival', { schema: { body: feteCorpsSchema, response: { 200: portefeuilleReponseSchema } } }, (req) => {

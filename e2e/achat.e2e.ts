@@ -84,19 +84,21 @@ test('un nouveau joueur se connecte et achète une commune', async ({ page }) =>
   await expect(page.locator('.nom-commune', { hasText: 'Testville' })).toBeVisible();
   await page.screenshot({ path: 'test-results/noms-communes.png' });
 
-  // Boutique (docs/05, 5.8) : ouverte (025). On donne 110 gemmes dans la base de l'essai.
+  // Boutique (docs/05, 5.8) : ouverte (025). On donne 130 gemmes dans la base de l'essai.
   const db = ouvrirBase(join(tmpdir(), 'france-tycoon-e2e.sqlite'));
   try {
     const gemmes = db
       .transaction(() => {
         const id = db.prepare("SELECT id FROM users WHERE pseudo = 'Robot Essai'").pluck().get() as number;
-        return wallet.apply(db, { userId: id, currency: 'gems', amount: 110, reason: 'admin_adjustment' }).balance;
+        return wallet.apply(db, { userId: id, currency: 'gems', amount: 130, reason: 'admin_adjustment' }).balance;
       })
       .immediate();
     await page.reload();
     await page.getByRole('button', { name: /ouvrir la boutique$/ }).click();
     const boutique = page.getByRole('region', { name: 'Boutique' });
-    await boutique.getByRole('button', { name: '30 gemmes' }).click();
+    const objet = (nom: string) => boutique.getByRole('listitem').filter({ hasText: nom });
+    const menu = page.getByRole('navigation', { name: 'Menu du jeu' });
+    await objet('Boost revenus').getByRole('button', { name: '30 gemmes' }).click();
     await boutique.getByRole('button', { name: 'Acheter', exact: true }).click();
     await expect(boutique.getByText(/^En cours, encore/)).toBeVisible();
     await page.screenshot({ path: 'test-results/boutique.png' });
@@ -113,20 +115,22 @@ test('un nouveau joueur se connecte et achète une commune', async ({ page }) =>
     await page.screenshot({ path: 'test-results/fete.png' });
 
     // Un style : porté tout de suite, le nom de mes communes change sur la carte. Boutique ouverte par son onglet.
-    await page
-      .getByRole('navigation', { name: 'Menu du jeu' })
-      .getByRole('button', { name: 'Boutique', exact: true })
-      .click();
-    await boutique
-      .getByRole('listitem')
-      .filter({ hasText: 'Tour Eiffel' })
-      .getByRole('button', { name: '50 gemmes' })
-      .click();
+    await menu.getByRole('button', { name: 'Boutique', exact: true }).click();
+    await objet('Tour Eiffel').getByRole('button', { name: '50 gemmes' }).click();
     await boutique.getByRole('button', { name: 'Acheter', exact: true }).click();
     await expect(boutique.getByText('Porté sur la carte')).toBeVisible();
     await page.getByRole('button', { name: 'Fermer la fenêtre' }).click();
     await expect(page.locator('.nom-commune.style-tour_eiffel', { hasText: 'Testville' })).toBeVisible();
     await page.screenshot({ path: 'test-results/style.png' });
+
+    // Un titre de maire : affiché à côté de mon nom au classement.
+    await menu.getByRole('button', { name: 'Boutique', exact: true }).click();
+    await objet('Maire bâtisseur').getByRole('button', { name: '20 gemmes' }).click();
+    await boutique.getByRole('button', { name: 'Acheter', exact: true }).click();
+    await expect(boutique.getByText('Affiché à côté de ton nom')).toBeVisible();
+    await menu.getByRole('button', { name: 'Classement', exact: true }).click();
+    await expect(page.getByRole('button', { name: /Robot Essai · Maire bâtisseur/ })).toBeVisible();
+    await page.screenshot({ path: 'test-results/titre.png' });
     await page.setViewportSize({ width: 375, height: 812 });
     await page.screenshot({ path: 'test-results/dock-telephone.png' });
   } finally {
