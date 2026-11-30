@@ -14,7 +14,7 @@ const proprietes = (p: Partial<ProprietesCommuneCarte> = {}): ProprietesCommuneC
 
 describe('style des communes', () => {
   it('laisse une commune libre transparente, avec un trait fin', () => {
-    expect(styleCommune(proprietes())).toMatchObject({ color: COULEURS.encre, weight: 0.8, fillOpacity: 0 });
+    expect(styleCommune(proprietes())).toMatchObject({ color: COULEURS.encre, weight: 1, fillOpacity: 0 });
   });
 
   it('remplit plus une commune en communauté de communes', () => {
@@ -32,7 +32,7 @@ describe('style des communes', () => {
     expect(styleCommune(proprietes({ state: 'rival', ownerColor: '#dc2626' }))).toMatchObject({
       color: '#e87272',
       fillColor: '#e87272',
-      fillOpacity: 0.22,
+      fillOpacity: 0.3,
     });
   });
 

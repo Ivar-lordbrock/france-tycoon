@@ -42,8 +42,9 @@ export function styleCommune(
   const couleurJoueur = clair(p.ownerColor ?? COULEURS.joueurParDefaut);
   const base: PathOptions = {
     color: COULEURS.encre,
-    weight: 0.8,
-    opacity: 0.3,
+    // Plus marqué que les routes du fond : on voit le découpage des communes.
+    weight: 1,
+    opacity: 0.5,
     fill: true,
     fillColor: COULEURS.encre,
     fillOpacity: 0,
@@ -54,15 +55,15 @@ export function styleCommune(
     free: {},
     // Contour épais : on reconnaît ses communes même quand un rival a une couleur proche.
     // Fonds légers : les noms des communes, dessinés dans les tuiles en dessous, restent lisibles.
-    mine: { color: couleurJoueur, opacity: 1, weight: 3, fillColor: couleurJoueur, fillOpacity: 0.35 },
-    rival: { color: couleurJoueur, opacity: 0.8, weight: 1, fillColor: couleurJoueur, fillOpacity: 0.22 },
+    mine: { color: couleurJoueur, opacity: 1, weight: 3, fillColor: couleurJoueur, fillOpacity: 0.42 },
+    rival: { color: couleurJoueur, opacity: 0.9, weight: 1.2, fillColor: couleurJoueur, fillOpacity: 0.3 },
     shield: {
       color: COULEURS.bouclier,
       opacity: 0.9,
       weight: 1.4,
       dashArray: '4 3',
       fillColor: couleurJoueur,
-      fillOpacity: 0.22,
+      fillOpacity: 0.3,
     },
     takeover: {
       color: COULEURS.opa,
