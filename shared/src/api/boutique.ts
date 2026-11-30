@@ -1,0 +1,45 @@
+import { z } from 'zod';
+import { portefeuilleSchema } from './economie.ts';
+
+// Boutique (docs/04 § Boutique, docs/05 § 5.8) : du confort ou du style, jamais la victoire.
+
+const entier = z.number().int();
+
+/** Familles d'objets (`shop_items.kind`). */
+export const SORTES_OBJET = ['marker_skin', 'build_queue_slot', 'income_boost', 'territory_slot'] as const;
+export type SorteObjet = (typeof SORTES_OBJET)[number];
+
+// GET /shop/items : la boutique est fermée tant qu'aucun objet n'est en vente (liste vide).
+
+export const objetBoutiqueSchema = z.object({
+  sku: z.string(),
+  name: z.string(),
+  kind: z.enum(SORTES_OBJET),
+  /** Prix en gemmes, `null` si l'objet ne s'achète pas en gemmes. */
+  priceGems: entier.positive().nullable(),
+  /** Prix en ₮, `null` si l'objet ne s'achète pas en ₮. */
+  priceCash: entier.positive().nullable(),
+  /** Durée de l'effet en secondes ; `null` = pour toujours. */
+  durationSeconds: entier.positive().nullable(),
+  /** Nombre d'achats permis par joueur ; `null` = sans limite. */
+  maxPerUser: entier.positive().nullable(),
+  /** Combien j'en ai déjà acheté (0 sans connexion). */
+  owned: entier.nonnegative(),
+  /** Fin de l'effet en cours (boost), sinon `null`. */
+  activeUntil: entier.nullable(),
+});
+export type ObjetBoutique = z.infer<typeof objetBoutiqueSchema>;
+
+export const boutiqueReponseSchema = z.object({ items: z.array(objetBoutiqueSchema) });
+export type BoutiqueReponse = z.infer<typeof boutiqueReponseSchema>;
+
+// POST /shop/purchase
+
+export const achatBoutiqueCorpsSchema = z.object({
+  sku: z.string().min(1).max(64),
+  currency: z.enum(['gems', 'cash']),
+});
+export type AchatBoutiqueCorps = z.infer<typeof achatBoutiqueCorpsSchema>;
+
+export const achatBoutiqueReponseSchema = z.object({ item: objetBoutiqueSchema, wallet: portefeuilleSchema });
+export type AchatBoutiqueReponse = z.infer<typeof achatBoutiqueReponseSchema>;

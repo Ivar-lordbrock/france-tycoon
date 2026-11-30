@@ -227,7 +227,7 @@ export function creerEncaisseurSimple(db: Base) {
     if (!j) throw new Error(`Joueur inconnu : ${moi}`);
 
     const territoires = [...lireTerritoires(moi).values()];
-    const reglages = lireReglages(j.depuis, maintenant);
+    const reglages = lireReglages(j.depuis, maintenant, moi); // boosts du joueur compris
     const { gain, reste } = partagerCumul(cumulDepuis(territoires, j.depuis, maintenant, reglages), j.reste);
 
     // Chantiers finis : le niveau visé devient le niveau actif ; un message pour le résumé au retour.
