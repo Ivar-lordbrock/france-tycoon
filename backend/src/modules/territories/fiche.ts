@@ -2,6 +2,7 @@ import {
   type CategorieInfra,
   type CodeErreur,
   type ComptesInfra,
+  distanceKm,
   type EtatTerritoire,
   equipementsRetenus,
   type FicheCommune,
@@ -100,9 +101,12 @@ export function creerLecteurFiche(db: Base) {
       insee: string;
       name: string;
       pseudo: string | null;
+      lat: number;
+      lng: number;
     }
   >(`
-    SELECT j.id, j.status, j.income_pct AS pct, j.territory_b = @id AS incoming, o.insee_code AS insee, o.name, u.pseudo
+    SELECT j.id, j.status, j.income_pct AS pct, j.territory_b = @id AS incoming, o.insee_code AS insee, o.name, u.pseudo,
+      o.center_lat AS lat, o.center_lng AS lng
     FROM territory_twinnings AS j
     JOIN territories AS o ON o.id = CASE WHEN j.territory_a = @id THEN j.territory_b ELSE j.territory_a END
     LEFT JOIN users AS u ON u.id = o.owner_id
@@ -188,6 +192,7 @@ export function creerLecteurFiche(db: Base) {
               partner: { insee: j.insee, name: j.name, pseudo: j.pseudo },
               incoming: j.incoming === 1,
               pct: j.pct,
+              distanceKm: Math.round(distanceKm(t, j)),
             }
           : null,
       // Un chantier fini s'affiche terminé, même si son propriétaire n'est pas encore revenu le valider.

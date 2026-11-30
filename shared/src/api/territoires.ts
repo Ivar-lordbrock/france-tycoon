@@ -32,6 +32,8 @@ export const jumelageFicheSchema = z.object({
   partner: z.object({ insee: z.string(), name: z.string(), pseudo: z.string().nullable() }),
   incoming: z.boolean(),
   pct: entier.positive(),
+  /** Distance entre les deux communes (km, arrondie) : elle fixe le bonus (`pctJumelage`). */
+  distanceKm: entier.nonnegative(),
 });
 export type JumelageFiche = z.infer<typeof jumelageFicheSchema>;
 
@@ -109,5 +111,10 @@ export const proposerJumelageCorpsSchema = z.object({
 });
 export type ProposerJumelageCorps = z.infer<typeof proposerJumelageCorpsSchema>;
 export const jumelageParamsSchema = z.object({ id: z.coerce.number().int().positive() });
-export const jumelageReponseSchema = z.object({ id: entier.positive(), status: z.enum(['proposed', 'active']) });
+export const jumelageReponseSchema = z.object({
+  id: entier.positive(),
+  status: z.enum(['proposed', 'active']),
+  /** Bonus de revenu pour les deux communes (selon la distance). */
+  pct: entier.positive(),
+});
 export type JumelageReponse = z.infer<typeof jumelageReponseSchema>;

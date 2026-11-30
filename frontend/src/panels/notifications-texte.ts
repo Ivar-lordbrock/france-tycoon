@@ -4,7 +4,6 @@ import {
   type ContenuOpaTerminee,
   type ContenuQueteTerminee,
   type EvenementDirect,
-  JUMELAGE_PCT,
   type NotificationJeu,
   RANGS,
 } from '@france-tycoon/shared';
@@ -122,11 +121,12 @@ export function phraseNotification(n: NotificationJeu): string {
 
 /** Un message de jumelage (5.15), vu par le propriétaire de `name`. */
 export function phraseJumelage(p: ContenuJumelage): string {
+  const bonus = p.pct ? `+${p.pct} % de revenu` : 'un bonus de revenu';
   switch (p.event) {
     case 'proposed':
-      return `${p.pseudo} propose de jumeler ${p.otherName} avec ${p.name} : +${JUMELAGE_PCT} % de revenu pour les deux. Réponds sur la fiche de ${p.name}.`;
+      return `${p.pseudo} propose de jumeler ${p.otherName} avec ${p.name} : ${bonus} pour les deux. Réponds sur la fiche de ${p.name}.`;
     case 'accepted':
-      return `${p.pseudo} accepte : ${p.name} et ${p.otherName} sont jumelées, +${JUMELAGE_PCT} % de revenu pour les deux.`;
+      return `${p.pseudo} accepte : ${p.name} et ${p.otherName} sont jumelées, ${bonus} pour les deux.`;
     case 'refused':
       return `${p.pseudo} refuse de jumeler ${p.otherName} avec ${p.name}.`;
     case 'cancelled':
@@ -134,7 +134,7 @@ export function phraseJumelage(p: ContenuJumelage): string {
     case 'ended':
       return `${p.pseudo} rompt le jumelage entre ${p.otherName} et ${p.name}.`;
     case 'inherited':
-      return `${p.name} est jumelée avec ${p.otherName} (+${JUMELAGE_PCT} % de revenu). Garde le jumelage ou romps-le sur sa fiche.`;
+      return `${p.name} est jumelée avec ${p.otherName} (bonus de revenu pour les deux). Garde le jumelage ou romps-le sur sa fiche.`;
   }
 }
 

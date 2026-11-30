@@ -111,6 +111,7 @@ describe('durées et liste « Mes territoires »', () => {
       buildingSlots: { total: 3, used: 2 },
       community: null,
       neighbors: [],
+      center: { lat: 46.15, lng: 4.92 },
       works: [
         {
           buildingId: 2,
