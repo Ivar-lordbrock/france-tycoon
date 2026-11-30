@@ -89,6 +89,25 @@ export function creerLecteurFiche(db: Base) {
   const fete = db.prepare<[number, number, number], { until: number; pct: number }>(`
     SELECT ends_at AS until, income_pct AS pct FROM territory_festivals
     WHERE territory_id = ? AND user_id = ? AND ends_at > ? ORDER BY ends_at DESC LIMIT 1`);
+  // Son jumelage proposé ou en cours (5.15), avec l'autre commune et son propriétaire.
+  const jumelage = db.prepare<
+    { id: number },
+    {
+      id: number;
+      status: 'proposed' | 'active';
+      pct: number;
+      incoming: number;
+      insee: string;
+      name: string;
+      pseudo: string | null;
+    }
+  >(`
+    SELECT j.id, j.status, j.income_pct AS pct, j.territory_b = @id AS incoming, o.insee_code AS insee, o.name, u.pseudo
+    FROM territory_twinnings AS j
+    JOIN territories AS o ON o.id = CASE WHEN j.territory_a = @id THEN j.territory_b ELSE j.territory_a END
+    LEFT JOIN users AS u ON u.id = o.owner_id
+    WHERE j.status IN ('proposed', 'active') AND @id IN (j.territory_a, j.territory_b)
+    ORDER BY j.id DESC LIMIT 1`);
   const joueur = creerLecteurJoueurAchat(db);
   const evaluerOpa = creerEvaluationOpa(db);
   const reglages = creerLecteurReglages(db);
@@ -106,6 +125,7 @@ export function creerLecteurFiche(db: Base) {
     const investi = liste.reduce((total, b) => total + b.invested, 0);
     const opa = opaEnCours.get(t.id) ?? null;
     const bouclier = t.shieldUntil !== null && t.shieldUntil > maintenant ? t.shieldUntil : null;
+    const j = jumelage.get({ id: t.id });
 
     let state: EtatTerritoire;
     if (t.ownerId === null) state = 'free';
@@ -159,6 +179,17 @@ export function creerLecteurFiche(db: Base) {
       shieldUntil: bouclier,
       takeover: opa,
       festival: t.ownerId !== null && t.ownerId === moi ? (fete.get(t.id, moi, maintenant) ?? null) : null,
+      // Une proposition ne se voit que de son propriétaire ; un jumelage en cours se voit de tous.
+      twinning:
+        j && (j.status === 'active' || (t.ownerId !== null && t.ownerId === moi))
+          ? {
+              id: j.id,
+              status: j.status,
+              partner: { insee: j.insee, name: j.name, pseudo: j.pseudo },
+              incoming: j.incoming === 1,
+              pct: j.pct,
+            }
+          : null,
       // Un chantier fini s'affiche terminé, même si son propriétaire n'est pas encore revenu le valider.
       buildings: liste.map((b) =>
         chantierFini(b, maintenant)

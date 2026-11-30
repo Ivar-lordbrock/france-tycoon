@@ -13,8 +13,8 @@ describe('GET /roadmap', () => {
     const { features } = feuilleDeRouteReponseSchema.parse(reponse.json());
     expect(features.map((f) => f.code)).toEqual(CODES);
     expect(features.map((f) => f.category)).toEqual(['social', 'social', 'gameplay', 'economy', 'gameplay']);
-    // Migrations 020 et 025 : saisons, aléas et gemmes « sortis » ; les autres restent prévues.
-    const sortis = ['saisons', 'gemmes', 'aleas'];
+    // Migrations 020, 025 et 029 : saisons, aléas, gemmes et jumelage « sortis » ; l'intercommunalité reste prévue.
+    const sortis = ['jumelage', 'saisons', 'gemmes', 'aleas'];
     expect(features.map((f) => f.status)).toEqual(CODES.map((c) => (sortis.includes(c) ? 'released' : 'planned')));
     expect(features.every((f) => f.details.length >= 2)).toBe(true);
   });

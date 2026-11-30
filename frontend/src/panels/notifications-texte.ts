@@ -1,8 +1,10 @@
 import {
+  type ContenuJumelage,
   type ContenuNouveauRang,
   type ContenuOpaTerminee,
   type ContenuQueteTerminee,
   type EvenementDirect,
+  JUMELAGE_PCT,
   type NotificationJeu,
   RANGS,
 } from '@france-tycoon/shared';
@@ -113,6 +115,26 @@ export function phraseNotification(n: NotificationJeu): string {
       return `Annonce de l’équipe Kadastr : ${n.payload.message}`;
     case 'community_dissolved':
       return `${n.payload.name} est dissoute : ${n.payload.territoryName} n’est plus à toi.`;
+    case 'twinning':
+      return phraseJumelage(n.payload);
+  }
+}
+
+/** Un message de jumelage (5.15), vu par le propriétaire de `name`. */
+export function phraseJumelage(p: ContenuJumelage): string {
+  switch (p.event) {
+    case 'proposed':
+      return `${p.pseudo} propose de jumeler ${p.otherName} avec ${p.name} : +${JUMELAGE_PCT} % de revenu pour les deux. Réponds sur la fiche de ${p.name}.`;
+    case 'accepted':
+      return `${p.pseudo} accepte : ${p.name} et ${p.otherName} sont jumelées, +${JUMELAGE_PCT} % de revenu pour les deux.`;
+    case 'refused':
+      return `${p.pseudo} refuse de jumeler ${p.otherName} avec ${p.name}.`;
+    case 'cancelled':
+      return `${p.pseudo} retire sa proposition de jumelage avec ${p.name}.`;
+    case 'ended':
+      return `${p.pseudo} rompt le jumelage entre ${p.otherName} et ${p.name}.`;
+    case 'inherited':
+      return `${p.name} est jumelée avec ${p.otherName} (+${JUMELAGE_PCT} % de revenu). Garde le jumelage ou romps-le sur sa fiche.`;
   }
 }
 
@@ -124,6 +146,8 @@ export function communeDe(n: NotificationJeu): { insee: string; onglet?: OngletF
     case 'takeover_received':
     case 'takeover_resolved':
       return { insee: n.payload.territoryInsee };
+    case 'twinning':
+      return { insee: n.payload.insee };
     default:
       return null;
   }

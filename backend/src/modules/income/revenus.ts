@@ -83,7 +83,10 @@ export interface TerritoireRevenu {
   profil?: ProfilSaison | null;
   /** Habitants : une grande ville subit la canicule (aléas, 5.13). */
   population?: number;
-  /** Fêtes locales achetées en boutique (5.8) : +`pct` % de `debut` (compris) à `fin` (exclue). */
+  /**
+   * Bonus datés : fêtes locales achetées en boutique (5.8) et jumelages (5.15), +`pct` % de `debut` (compris)
+   * à `fin` (exclue) ; ils s'ajoutent.
+   */
   fetes?: readonly FeteLocale[];
 }
 
@@ -108,8 +111,8 @@ export function revenuDuJoueur(
   const revenus = territoires.map((t) => {
     let r = revenuDuTerritoire(t.baseValue, t.batiments, instant);
     if (saison) r = ajuster(r, pctSaison(t.profil, saison) + (alea ? bonusAlea(alea, t.profil, t.population ?? 0) : 0));
-    const fete = t.fetes?.find((f) => f.debut <= instant && instant < f.fin);
-    return fete ? ajuster(r, 100 + fete.pct) : r;
+    const bonus = (t.fetes ?? []).reduce((s, f) => (f.debut <= instant && instant < f.fin ? s + f.pct : s), 0);
+    return bonus ? ajuster(r, 100 + bonus) : r;
   });
   return ajuster(revenuJoueur(revenus), pct);
 }
@@ -178,6 +181,12 @@ export function creerLecteurRevenus(db: Base) {
   const fetes = db.prepare<[number, number], FeteLocale & { territoireId: number }>(`
     SELECT territory_id AS territoireId, starts_at AS debut, ends_at AS fin, income_pct AS pct
     FROM territory_festivals WHERE user_id = ? AND ends_at > ? ORDER BY starts_at, id`);
+  // Les jumelages de ses communes (5.15), actifs ou finis après `depuis` : ils tiennent à la commune, pas au joueur.
+  const jumelages = db.prepare<[number, number], FeteLocale & { territoireId: number }>(`
+    SELECT t.id AS territoireId, j.accepted_at AS debut, coalesce(j.ended_at, ${Number.MAX_SAFE_INTEGER}) AS fin,
+      j.income_pct AS pct
+    FROM territories AS t JOIN territory_twinnings AS j ON t.id IN (j.territory_a, j.territory_b)
+    WHERE t.owner_id = ? AND j.accepted_at IS NOT NULL AND (j.ended_at IS NULL OR j.ended_at > ?)`);
 
   /** Territoires du joueur, rangés par id, chacun avec ses bâtiments et ses fêtes finies après `depuis`. */
   return function lireTerritoiresRevenu(
@@ -196,6 +205,7 @@ export function creerLecteurRevenus(db: Base) {
     for (const ligne of batiments.all(moi))
       parTerritoire.get(ligne.territoryId)?.batiments.push(versBatimentRevenu(ligne));
     for (const { territoireId, ...f } of fetes.all(moi, depuis)) parTerritoire.get(territoireId)?.fetes.push(f);
+    for (const { territoireId, ...f } of jumelages.all(moi, depuis)) parTerritoire.get(territoireId)?.fetes.push(f);
     return parTerritoire;
   };
 }
