@@ -38,7 +38,7 @@ test('les catalogues sont remplis', () => {
   const count = (t) => db.prepare(`SELECT count(*) AS n FROM ${t}`).get().n;
   assert.equal(count('building_types'), 7);
   assert.equal(db.prepare('SELECT max(max_level) AS n FROM building_types').get().n, 5, '5 niveaux au plus (003)');
-  assert.equal(count('tutorials'), 10);
+  assert.equal(count('tutorials'), 13);
   assert.ok(count('daily_quests') >= 9);
   assert.equal(
     db.prepare('SELECT count(*) AS n FROM shop_items WHERE is_active = 1').get().n,

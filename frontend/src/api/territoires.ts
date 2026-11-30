@@ -1,4 +1,11 @@
-import type { AchatReponse, MesTerritoires, MoiReponse, Portefeuille, VenteReponse } from '@france-tycoon/shared';
+import type {
+  AchatReponse,
+  CommunauteReponse,
+  MesTerritoires,
+  MoiReponse,
+  Portefeuille,
+  VenteReponse,
+} from '@france-tycoon/shared';
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { envoyerJson, lireJson } from './client.ts';
 
@@ -61,5 +68,32 @@ export function useVendre() {
     onSuccess: ({ insee, wallet }) =>
       Promise.all([client.invalidateQueries({ queryKey: ['fiche', insee] }), apresTransaction(client, wallet)]),
     onError: (_erreur, { insee }) => apresRefus(client, insee),
+  });
+}
+
+/** Après un regroupement ou une dissolution (5.14) : places, liste, carte et fiches sont relues. */
+function apresCommunaute(client: QueryClient) {
+  return Promise.all([
+    client.invalidateQueries({ queryKey: ['moi'] }),
+    client.invalidateQueries({ queryKey: ['carte', 'communes'] }),
+    client.invalidateQueries({ queryKey: ['fiche'] }),
+  ]);
+}
+
+/** Regroupe 4 de mes communes qui se touchent en communauté de communes. */
+export function useCreerCommunaute() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (insees: string[]) => envoyerJson<CommunauteReponse>('/api/v1/me/communities', 'POST', { insees }),
+    onSettled: () => apresCommunaute(client),
+  });
+}
+
+/** Dissout une de mes communautés : ses communes reprennent chacune une place. */
+export function useDissoudreCommunaute() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => envoyerJson<undefined>(`/api/v1/me/communities/${id}`, 'DELETE'),
+    onSettled: () => apresCommunaute(client),
   });
 }

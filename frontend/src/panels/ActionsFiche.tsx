@@ -100,7 +100,10 @@ export function ActionsFiche({
             ['Prix', tycoons(apercu.prix)],
             ['Il te restera', tycoons(apercu.resteCash)],
             ['Revenu en plus', `+${tycoons(apercu.revenuParHeure)}/h`],
-            ['Territoires', `${apercu.territoires.apres} / ${apercu.territoires.max}`],
+            [
+              moi.territories.places === moi.territories.owned ? 'Territoires' : 'Places',
+              `${apercu.territoires.apres} / ${apercu.territoires.max}`,
+            ],
           ]}
           note={`Bouclier de ${duree(apercu.bouclier)} : personne ne peut te la prendre pendant ce temps.${
             apercu.retour ? ` Remboursée par son revenu en ${duree(apercu.retour)} environ.` : ''

@@ -99,7 +99,11 @@ function SaisonDeLaSemaine({ maintenant }: { maintenant: number }) {
   const s = saisonDuMoment(maintenant);
   if (!s) return null;
   return (
-    <section aria-labelledby="saison-semaine" className="mx-3 mb-3 rounded-[14px] border border-encre/[0.08] p-3">
+    <section
+      aria-labelledby="saison-semaine"
+      data-tuto="saison"
+      className="mx-3 mb-3 rounded-[14px] border border-encre/[0.08] p-3"
+    >
       <p className="text-[11px] font-bold tracking-wide text-ardoise uppercase">Saison jusqu’à lundi</p>
       <h3 id="saison-semaine" className="mt-0.5 text-[15px] font-bold">
         {s.saison}

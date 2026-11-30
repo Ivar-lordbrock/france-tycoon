@@ -6,7 +6,7 @@ import { creerTutoriel } from './tutoriel.ts';
 
 const maintenant = () => Math.floor(Date.now() / 1000);
 
-/** Routes 🔒 /tutorial : les 10 étapes, valider une étape de l'écran, passer (docs/04, docs/05 5.7). */
+/** Routes 🔒 /tutorial : les 13 étapes, valider une étape de l'écran, passer (docs/04, docs/05 5.7). */
 export const routesTutoriel: FastifyPluginAsyncZod = async (app) => {
   const tutoriel = creerTutoriel(app.db);
   const encaisser = creerEncaisseur(app.db);

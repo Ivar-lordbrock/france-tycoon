@@ -107,6 +107,18 @@ export function proprietaire(fiche: Pick<FicheCommune, 'state' | 'owner' | 'shie
   }
 }
 
+/** « 3 / 4 territoires », ou « 6 communes · 4 / 4 places » quand des communautés rendent des places (5.14). */
+export function comptePlaces({ owned, places, max }: MoiReponse['territories']): string {
+  return places === owned ? `${owned} / ${max} territoires` : `${owned} communes · ${places} / ${max} places`;
+}
+
+/** La limite atteinte, en clair. */
+export function phraseLimite({ owned, places, max }: MoiReponse['territories']): string {
+  return places === owned
+    ? `Tu as déjà ${owned} territoires sur ${max}.`
+    : `Tes ${owned} communes prennent déjà ${places} places sur ${max}.`;
+}
+
 /** Pourquoi on ne peut pas acheter, en clair ; `null` quand le propriétaire suffit à l'expliquer. */
 export function raisonAchat(code: CodeErreur, fiche: FicheCommune, moi: MoiReponse | null): string | null {
   switch (code) {
@@ -115,9 +127,7 @@ export function raisonAchat(code: CodeErreur, fiche: FicheCommune, moi: MoiRepon
     case 'TERRITORY_NOT_FREE':
       return null;
     case 'TERRITORY_LIMIT_REACHED':
-      return moi
-        ? `Tu as déjà ${moi.territories.owned} territoires sur ${moi.territories.max}.`
-        : 'Limite de territoires atteinte.';
+      return moi ? phraseLimite(moi.territories) : 'Limite de territoires atteinte.';
     case 'INSUFFICIENT_FUNDS': {
       const manque = (fiche.actions.buyPrice ?? fiche.baseValue) - (moi?.wallet.cash ?? 0);
       return manque > 0 ? `Il te manque ${tycoons(manque)}.` : 'Pas assez de cash.';

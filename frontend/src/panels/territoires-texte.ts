@@ -1,9 +1,12 @@
 import {
   BOUCLIER_ACHAT_S,
+  COMMUNES_PAR_COMMUNAUTE,
   type CodeErreur,
+  estUnBloc,
   type FicheCommune,
   type MoiReponse,
   type MonTerritoire,
+  PLACES_RENDUES_COMMUNAUTE,
   prixVenteEtat,
 } from '@france-tycoon/shared';
 import { tycoons } from './fiche-texte.ts';
@@ -50,6 +53,7 @@ export interface ApercuAchat {
   /** Temps pour regagner le prix avec le seul revenu de la commune ; `null` si elle ne rapporte rien. */
   retour: number | null;
   bouclier: number;
+  /** Places prises après l'achat (une commune = une place, 5.14). */
   territoires: { apres: number; max: number };
 }
 
@@ -61,7 +65,7 @@ export function apercuAchat(fiche: FicheCommune, moi: MoiReponse): ApercuAchat {
     revenuParHeure: fiche.incomePerHour,
     retour: fiche.incomePerHour > 0 ? Math.ceil(prix / fiche.incomePerHour) * 3_600 : null,
     bouclier: BOUCLIER_ACHAT_S,
-    territoires: { apres: moi.territories.owned + 1, max: moi.territories.max },
+    territoires: { apres: moi.territories.places + 1, max: moi.territories.max },
   };
 }
 
@@ -99,4 +103,32 @@ export function detailsTerritoire(t: MonTerritoire, maintenant: number): string 
   if (t.shieldUntil !== null && t.shieldUntil > maintenant)
     morceaux.push(`bouclier ${duree(t.shieldUntil - maintenant)}`);
   return morceaux.join(' · ');
+}
+
+/** Mes communautés de communes, dans l'ordre de la liste, avec le nom de leurs communes. */
+export function communautesDe(territoires: readonly MonTerritoire[]) {
+  const parId = new Map<number, { id: number; name: string; membres: string[] }>();
+  for (const t of territoires) {
+    if (!t.community) continue;
+    const c = parId.get(t.community.id) ?? { ...t.community, membres: [] };
+    c.membres.push(t.name);
+    parId.set(c.id, c);
+  }
+  return [...parId.values()];
+}
+
+/** Où en est le choix des communes à regrouper : prêt à créer, ou ce qu'il manque (5.14). */
+export function etatRegroupement(
+  choix: readonly string[],
+  territoires: readonly MonTerritoire[],
+): { pret: boolean; message: string } {
+  const manque = COMMUNES_PAR_COMMUNAUTE - choix.length;
+  if (choix.length === 0) return { pret: false, message: `Coche ${COMMUNES_PAR_COMMUNAUTE} communes qui se touchent.` };
+  if (manque > 0) return { pret: false, message: `Encore ${manque} à cocher.` };
+  const voisines = new Map(territoires.map((t) => [t.insee, t.neighbors]));
+  if (!estUnBloc(choix, (code) => voisines.get(code) ?? [])) {
+    return { pret: false, message: 'Ces communes ne se touchent pas toutes : choisis un bloc d’un seul tenant.' };
+  }
+  const places = COMMUNES_PAR_COMMUNAUTE - PLACES_RENDUES_COMMUNAUTE;
+  return { pret: true, message: `Elles prendront ${places} places au lieu de ${COMMUNES_PAR_COMMUNAUTE}.` };
 }

@@ -181,7 +181,7 @@ LIMIT 3000;
 
 ### Rétention
 
-**`tutorials`** + **`user_tutorial_steps`** — 10 étapes ; chacune dit quel élément mettre en avant (`ui_anchor`), quel événement la valide (`completion_event`) et qui la valide (`server` pour les actions de jeu, `client` pour « j'ai zoomé »).
+**`tutorials`** + **`user_tutorial_steps`** — 13 étapes (3 ajoutées par la migration 023) ; chacune dit quel élément mettre en avant (`ui_anchor`), quel événement la valide (`completion_event`) et qui la valide (`server` pour les actions de jeu, `client` pour « j'ai zoomé »).
 
 **`daily_quests`** (catalogue) + **`user_quests`** — 3 quêtes par joueur et par jour (`slot` 1 = facile, 2 = moyenne, 3 = difficile). La récompense est figée au tirage. Contraintes : une quête ne sort pas deux fois le même jour, pas de 4ᵉ quête, pas de réclamation avant d'avoir fini. `seen_refs` (migration 006) : ce qui a déjà compté pour la quête (commune, zone, heure d'encaissement), en tableau JSON. Une quête réussie écrit un message `kind = 'quest_completed'` (`contenuQueteTermineeSchema`, shared/src/api/notifications.ts).
 

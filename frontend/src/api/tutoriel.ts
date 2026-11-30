@@ -3,7 +3,7 @@ import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tansta
 import { envoyerJson, lireJson } from './client.ts';
 import { poserPortefeuille } from './territoires.ts';
 
-// Tutoriel en 10 étapes (docs/04, « Quêtes, tutoriel, classement » ; règles dans docs/05, 5.7).
+// Tutoriel en 13 étapes (docs/04, « Quêtes, tutoriel, classement » ; règles dans docs/05, 5.7).
 
 /** Sous `moi` : relu après un achat, un chantier fini ou un encaissement, qui valident les étapes « serveur ». */
 export const CLE_TUTORIEL = ['moi', 'tutoriel'] as const;

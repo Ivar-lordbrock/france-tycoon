@@ -3,9 +3,11 @@ import { describe, expect, it } from 'vitest';
 import {
   apercuAchat,
   apercuVente,
+  communautesDe,
   detailsTerritoire,
   duree,
   estAMoi,
+  etatRegroupement,
   pertesVente,
   raisonVente,
 } from './territoires-texte.ts';
@@ -23,7 +25,7 @@ const fiche = {
   actions: { canBuy: true, buyPrice: 21_800, buyReasons: [], canSell: false, sellPrice: null, sellReasons: [] },
 } as unknown as FicheCommune;
 
-const moi = { wallet: { cash: 30_000, gems: 0 }, territories: { owned: 0, max: 4 } } as MoiReponse;
+const moi = { wallet: { cash: 30_000, gems: 0 }, territories: { owned: 0, places: 0, max: 4 } } as MoiReponse;
 const espace = /\s/g; // Intl sépare les milliers par une espace fine insécable
 
 describe('aperçus de l’achat et de la vente', () => {
@@ -130,5 +132,35 @@ describe('durées et liste « Mes territoires »', () => {
     expect(detailsTerritoire({ ...t, works: [], shieldUntil: maintenant - 1 }, maintenant).replace(espace, ' ')).toBe(
       'Valeur 26 230 ₮ · 2/3 places',
     );
+  });
+});
+
+describe('communautés de communes (5.14)', () => {
+  // Carré 2 × 2 : A touche B et C, D touche B et C ; E est isolée.
+  const commune = (insee: string, neighbors: string[], community: MonTerritoire['community'] = null) =>
+    ({ insee, name: `Ville ${insee}`, community, neighbors }) as MonTerritoire;
+  const liste = [
+    commune('A', ['B', 'C']),
+    commune('B', ['A', 'D']),
+    commune('C', ['A', 'D']),
+    commune('D', ['B', 'C']),
+    commune('E', []),
+  ];
+
+  it('dit ce qu’il manque, puis si le bloc se tient', () => {
+    expect(etatRegroupement([], liste)).toEqual({ pret: false, message: 'Coche 4 communes qui se touchent.' });
+    expect(etatRegroupement(['A'], liste).message).toBe('Encore 3 à cocher.');
+    expect(etatRegroupement(['A', 'B', 'C', 'E'], liste).pret).toBe(false);
+    expect(etatRegroupement(['A', 'B', 'C', 'D'], liste)).toEqual({
+      pret: true,
+      message: 'Elles prendront 2 places au lieu de 4.',
+    });
+  });
+
+  it('rassemble les communes de chaque communauté', () => {
+    const cc = { id: 7, name: 'Communauté de communes de Ville A' };
+    expect(communautesDe([commune('A', [], cc), commune('E', []), commune('B', [], cc)])).toEqual([
+      { ...cc, membres: ['Ville A', 'Ville B'] },
+    ]);
   });
 });
