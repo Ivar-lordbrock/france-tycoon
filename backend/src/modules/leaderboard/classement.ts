@@ -4,6 +4,7 @@ import {
   type ClassementReponse,
   type ContenuNouveauRang,
   type LigneClassement,
+  lireBlason,
   nouveauRang,
   type PorteeClassement,
   type ProfilPublic,
@@ -75,6 +76,7 @@ const CLASSES = `
       u.rank_level AS rankLevel,
       (SELECT json_extract(si.effect, '$.title') FROM user_items AS ui JOIN shop_items AS si ON si.id = ui.shop_item_id
         WHERE ui.user_id = u.id AND ui.is_equipped = 1 AND si.kind = 'title' LIMIT 1) AS title,
+      u.coat_of_arms AS coatOfArms,
       (SELECT count(*) FROM territories WHERE owner_id = u.id) AS territories,
       row_number() OVER (ORDER BY u.net_worth DESC, u.created_at, u.id) AS rank
     FROM users AS u
@@ -84,11 +86,15 @@ const CLASSES = `
     ))
   )`;
 
-interface LigneSql extends LigneClassement {
+interface LigneSql extends Omit<LigneClassement, 'coatOfArms'> {
   id: number;
+  coatOfArms: string | null;
 }
 
-const versLigne = ({ id: _, ...ligne }: LigneSql): LigneClassement => ligne;
+const versLigne = ({ id: _, coatOfArms, ...ligne }: LigneSql): LigneClassement => ({
+  ...ligne,
+  coatOfArms: lireBlason(coatOfArms),
+});
 
 /** Lecture du classement et des profils publics (à partir du cache de la tâche). */
 export function creerClassement(db: Base) {
@@ -100,11 +106,15 @@ export function creerClassement(db: Base) {
   );
   const misAJour = db.prepare<[], number | null>('SELECT max(net_worth_updated_at) FROM users').pluck();
 
-  const joueur = db.prepare<[string], Omit<ProfilPublic, 'nationalRank' | 'territories'> & { id: number }>(`
+  const joueur = db.prepare<
+    [string],
+    Omit<ProfilPublic, 'nationalRank' | 'territories' | 'coatOfArms'> & { id: number; coatOfArms: string | null }
+  >(`
     SELECT id, pseudo, avatar_url AS avatar, marker_color AS markerColor, rank_level AS rankLevel,
       net_worth AS netWorth, created_at AS createdAt,
       (SELECT json_extract(si.effect, '$.title') FROM user_items AS ui JOIN shop_items AS si ON si.id = ui.shop_item_id
-        WHERE ui.user_id = u.id AND ui.is_equipped = 1 AND si.kind = 'title' LIMIT 1) AS title
+        WHERE ui.user_id = u.id AND ui.is_equipped = 1 AND si.kind = 'title' LIMIT 1) AS title,
+      coat_of_arms AS coatOfArms
     FROM users AS u WHERE pseudo = ? AND status IN ('active', 'dormant')`);
   const devant = db
     .prepare<{ id: number; patrimoine: number; creeLe: number }, number>(`
@@ -137,9 +147,10 @@ export function creerClassement(db: Base) {
     profil(pseudo: string): ProfilPublic {
       const j = joueur.get(pseudo);
       if (!j) throw new ErreurMetier('NOT_FOUND', 404, 'Joueur introuvable.');
-      const { id, ...profil } = j;
+      const { id, coatOfArms, ...profil } = j;
       return {
         ...profil,
+        coatOfArms: lireBlason(coatOfArms),
         nationalRank: 1 + (devant.get({ id, patrimoine: j.netWorth, creeLe: j.createdAt }) ?? 0),
         territories: communes.all(id).map((c) => ({ ...c, isCapital: c.isCapital === 1 })),
       };

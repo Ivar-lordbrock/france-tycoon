@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ZONE_CODES } from '../zones.ts';
+import { blasonSchema } from './blason.ts';
 
 // Routes /leaderboard et /players de l'étape 5 (docs/04-api.md, « Classement »), règles dans docs/05 (5.4).
 // Patrimoines et rangs recalculés toutes les 10 min par la tâche `leaderboard` (`CLASSEMENT_TOUTES_LES_S`).
@@ -40,6 +41,8 @@ export const ligneClassementSchema = z.object({
   rankLevel: entier.nonnegative(),
   /** Titre de maire porté (boutique), sinon `null`. */
   title: z.string().nullable(),
+  /** Blason (boutique), sinon `null`. */
+  coatOfArms: blasonSchema.nullable(),
 });
 export type LigneClassement = z.infer<typeof ligneClassementSchema>;
 
@@ -66,6 +69,8 @@ export const profilPublicSchema = z.object({
   rankLevel: entier.nonnegative(),
   /** Titre de maire porté (boutique), sinon `null`. */
   title: z.string().nullable(),
+  /** Blason (boutique), sinon `null`. */
+  coatOfArms: blasonSchema.nullable(),
   netWorth: entier.nonnegative(),
   /** Place au classement national. */
   nationalRank: entier.positive(),

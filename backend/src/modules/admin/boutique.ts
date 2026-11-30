@@ -26,7 +26,8 @@ export const routesAdminBoutique: FastifyPluginAsyncZod = async (app) => {
       ON wt.reason = 'shop_purchase' AND wt.ref_type = 'user_item' AND wt.ref_id = ui.id
     GROUP BY si.id ORDER BY si.id`);
   const fetes = db.prepare<[], { count: number; gems: number }>(
-    'SELECT count(*) AS count, coalesce(sum(gems_paid), 0) AS gems FROM territory_festivals',
+    // Une fête intercommunale fait une ligne par commune, payée sur la première seulement : on compte les ventes.
+    'SELECT count(*) FILTER (WHERE gems_paid > 0) AS count, coalesce(sum(gems_paid), 0) AS gems FROM territory_festivals',
   );
   const accelerations = db.prepare<[], { count: number; gems: number }>(`
     SELECT count(*) AS count, coalesce(-sum(amount), 0) AS gems

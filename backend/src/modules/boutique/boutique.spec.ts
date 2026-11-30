@@ -1,14 +1,18 @@
 import {
   achatBoutiqueReponseSchema,
+  blasonReponseSchema,
   boutiqueReponseSchema,
   ficheCommuneSchema,
   moiReponseSchema,
   portefeuilleReponseSchema,
+  saisonDeLaSemaine,
+  semaineParis,
 } from '@france-tycoon/shared';
 import { describe, expect, it } from 'vitest';
 import { appDeTest, baseDeTest, connecter } from '../../outils-test/base.ts';
 import { insererCommunes } from '../../outils-test/communes.ts';
 import { creerLecteurCalendrier } from '../reglages/calendrier.ts';
+import { creerBoutique } from './boutique.ts';
 
 async function partie(enVente = ['boost_revenu_10_24h', 'file_construction_2', 'emplacement_territoire']) {
   const db = baseDeTest();
@@ -196,6 +200,89 @@ describe('boutique (5.8)', () => {
     expect(await style()).toBe('tour_eiffel');
     expect((await poster('/equip', { sku: 'boost_revenu_10_24h' })).json().error.code).toBe('SHOP_ITEM_UNAVAILABLE');
     expect(boutiqueReponseSchema.parse(await lire('/shop/items')).items[0]?.equipped).toBe(true);
+  });
+
+  it('le boost de 7 jours attend la fin du boost de 24 h, et se voit en cours sur les deux', async () => {
+    const { donner, acheter, lire } = await partie(['boost_revenu_10_24h', 'boost_revenu_10_7j']);
+    donner(200);
+    await acheter('boost_revenu_10_24h');
+    const refus = await acheter('boost_revenu_10_7j');
+    expect(refus.json().error.code).toBe('SHOP_LIMIT_REACHED');
+    const { items } = boutiqueReponseSchema.parse(await lire('/shop/items'));
+    const [jour, semaine] = items.map((o) => o.activeUntil);
+    expect(jour).not.toBeNull();
+    expect(semaine).toBe(jour);
+  });
+
+  it('grande fête 48 h, marché de Noël en hiver seulement, fête intercommunale sur toute la communauté', async () => {
+    const { db, alice, donner, lire, poster } = await partie();
+    insererCommunes(db, [
+      { insee: '42002', nom: 'Commune B', population: 1_000 },
+      { insee: '42003', nom: 'Commune C', population: 1_000 },
+      { insee: '42004', nom: 'Commune D', population: 1_000 },
+    ]);
+    db.prepare('UPDATE territories SET owner_id = ?, acquired_at = 1').run(alice.id);
+    const cc = db
+      .prepare("INSERT INTO communities (owner_id, name, created_at) VALUES (?, 'CC Test', 1) RETURNING id")
+      .pluck()
+      .get(alice.id);
+    db.prepare("UPDATE territories SET community_id = ? WHERE insee_code IN ('42002', '42003')").run(cc);
+    donner(200);
+    const gemmes = async () => moiReponseSchema.parse(await lire('/me')).wallet.gems;
+
+    // Grande fête : 25 gemmes, 48 h.
+    const avant = Math.floor(Date.now() / 1000);
+    await poster('/festival', { insee: '42001', kind: 'longue' });
+    expect(await gemmes()).toBe(175);
+    const longue = ficheCommuneSchema.parse(await lire('/territories/42001')).festival;
+    expect(longue?.until).toBeGreaterThanOrEqual(avant + 48 * 3_600);
+
+    // Intercommunale : +20 % sur B et C, 45 gemmes une fois ; pas sur D (hors communauté).
+    expect((await poster('/festival', { insee: '42004', kind: 'intercommunale' })).statusCode).toBe(409);
+    await poster('/festival', { insee: '42002', kind: 'intercommunale' });
+    expect(await gemmes()).toBe(130);
+    for (const insee of ['42002', '42003']) {
+      expect(ficheCommuneSchema.parse(await lire(`/territories/${insee}`)).festival?.pct).toBe(20);
+    }
+    expect(ficheCommuneSchema.parse(await lire('/territories/42004')).festival).toBeNull();
+    expect((await poster('/festival', { insee: '42003' })).json().error.code).toBe('SHOP_LIMIT_REACHED');
+
+    // Marché de Noël : refusé hors de la semaine d'hiver, +50 % en montagne pendant l'hiver.
+    db.prepare("UPDATE territories SET season_profile = 'montagne' WHERE insee_code = '42004'").run();
+    const boutique = creerBoutique(db);
+    const jour = (hiver: boolean) => {
+      let t = avant;
+      while ((saisonDeLaSemaine(semaineParis(t)) === 'hiver') !== hiver) t += 86_400;
+      return t;
+    };
+    expect(() => boutique.organiserFete(alice.id, '42004', 'noel', jour(false))).toThrow(/hiver/);
+    boutique.organiserFete(alice.id, '42004', 'noel', jour(true));
+    expect(
+      db.prepare('SELECT income_pct, gems_paid FROM territory_festivals ORDER BY id DESC LIMIT 1').raw().get(),
+    ).toEqual([50, 20]);
+  });
+
+  it('le blason : 40 gemmes la première fois, puis modifiable sans frais ; vu sur la fiche et au classement', async () => {
+    const { app, db, alice, donner, lire } = await partie();
+    db.prepare('UPDATE territories SET owner_id = ?, acquired_at = 1 WHERE insee_code = ?').run(alice.id, '42001');
+    const poser = (payload: object) =>
+      app.inject({ method: 'PUT', url: '/api/v1/shop/coat-of-arms', headers: { cookie: alice.cookie }, payload });
+    const blason = { partition: 'coupe', colors: ['azur', 'or'], charge: 'coq' };
+
+    donner(30);
+    expect((await poser(blason)).json().error.code).toBe('INSUFFICIENT_FUNDS');
+    expect(moiReponseSchema.parse(await lire('/me')).coatOfArms).toBeNull();
+    expect((await poser({ ...blason, charge: 'dragon' })).statusCode).toBe(400);
+
+    donner(50);
+    expect(blasonReponseSchema.parse((await poser(blason)).json()).wallet.gems).toBe(10);
+    const autre = { ...blason, partition: 'ecartele', charge: 'ancre' };
+    expect(blasonReponseSchema.parse((await poser(autre)).json()).wallet.gems).toBe(10);
+
+    expect(moiReponseSchema.parse(await lire('/me')).coatOfArms).toEqual(autre);
+    expect(ficheCommuneSchema.parse(await lire('/territories/42001', undefined)).owner?.coatOfArms).toEqual(autre);
+    expect((await lire('/leaderboard?scope=national')).players[0]?.coatOfArms).toEqual(autre);
+    expect((await lire('/players/Alice')).coatOfArms).toEqual(autre);
   });
 
   it('un titre acheté s’affiche au classement et sur le profil, sans toucher au style ; on peut le retirer', async () => {

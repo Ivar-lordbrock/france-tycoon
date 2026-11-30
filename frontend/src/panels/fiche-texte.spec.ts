@@ -75,7 +75,7 @@ describe('textes de la fiche commune', () => {
       proprietaire({
         ...fiche,
         state: 'rival',
-        owner: { pseudo: 'Bob', markerColor: '#000000', avatarUrl: null, isMe: false },
+        owner: { pseudo: 'Bob', markerColor: '#000000', avatarUrl: null, isMe: false, coatOfArms: null },
       }),
     ).toBe('À Bob');
   });

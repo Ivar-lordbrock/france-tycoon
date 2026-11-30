@@ -84,13 +84,13 @@ test('un nouveau joueur se connecte et achète une commune', async ({ page }) =>
   await expect(page.locator('.nom-commune', { hasText: 'Testville' })).toBeVisible();
   await page.screenshot({ path: 'test-results/noms-communes.png' });
 
-  // Boutique (docs/05, 5.8) : ouverte (025). On donne 130 gemmes dans la base de l'essai.
+  // Boutique (docs/05, 5.8) : ouverte (025). On donne 170 gemmes dans la base de l'essai.
   const db = ouvrirBase(join(tmpdir(), 'france-tycoon-e2e.sqlite'));
   try {
     const gemmes = db
       .transaction(() => {
         const id = db.prepare("SELECT id FROM users WHERE pseudo = 'Robot Essai'").pluck().get() as number;
-        return wallet.apply(db, { userId: id, currency: 'gems', amount: 130, reason: 'admin_adjustment' }).balance;
+        return wallet.apply(db, { userId: id, currency: 'gems', amount: 170, reason: 'admin_adjustment' }).balance;
       })
       .immediate();
     await page.reload();
@@ -98,9 +98,9 @@ test('un nouveau joueur se connecte et achète une commune', async ({ page }) =>
     const boutique = page.getByRole('region', { name: 'Boutique' });
     const objet = (nom: string) => boutique.getByRole('listitem').filter({ hasText: nom });
     const menu = page.getByRole('navigation', { name: 'Menu du jeu' });
-    await objet('Boost revenus').getByRole('button', { name: '30 gemmes' }).click();
+    await objet('Boost revenus +10 % (24 h)').getByRole('button', { name: '30 gemmes' }).click();
     await boutique.getByRole('button', { name: 'Acheter', exact: true }).click();
-    await expect(boutique.getByText(/^En cours, encore/)).toBeVisible();
+    await expect(objet('Boost revenus +10 % (24 h)').getByText(/^En cours, encore/)).toBeVisible();
     await page.screenshot({ path: 'test-results/boutique.png' });
 
     // Une fête à Testville : +30 % de revenu ici pendant 24 h, 15 gemmes.
@@ -131,6 +131,21 @@ test('un nouveau joueur se connecte et achète une commune', async ({ page }) =>
     await menu.getByRole('button', { name: 'Classement', exact: true }).click();
     await expect(page.getByRole('button', { name: /Robot Essai · Maire bâtisseur/ })).toBeVisible();
     await page.screenshot({ path: 'test-results/titre.png' });
+
+    // Mon blason (40 gemmes) : une ancre sur un écu écartelé, planté sur la fiche de Testville.
+    await menu.getByRole('button', { name: 'Boutique', exact: true }).click();
+    const blason = boutique.getByRole('region', { name: 'Ton blason' });
+    await blason.getByRole('button', { name: '40 gemmes' }).click();
+    await blason.getByRole('button', { name: 'Écartelé' }).click();
+    await blason.getByRole('button', { name: 'Ancre' }).click();
+    await page.screenshot({ path: 'test-results/blason-editeur.png' });
+    await blason.getByRole('button', { name: 'Créer', exact: true }).click();
+    await expect(blason.getByRole('button', { name: 'Modifier' })).toBeVisible();
+    await page.getByRole('button', { name: 'Fermer la fenêtre' }).click();
+    await page.getByRole('combobox', { name: 'Rechercher une commune' }).fill('Testville');
+    await page.getByRole('option', { name: /Testville/ }).click();
+    await expect(page.getByRole('img', { name: 'Blason de Robot Essai' })).toBeVisible();
+    await page.screenshot({ path: 'test-results/blason.png' });
 
     // Jumelage (docs/05, 5.15) : Essaibourg est à Rivale ; je propose Testville. Elle accepte (dans la base) : +10 % (moins de 200 km).
     const rivale = db

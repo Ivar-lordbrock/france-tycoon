@@ -7,6 +7,7 @@ import { STYLES_CARTE } from '../map/style.ts';
 import { effetObjet, etatObjet, gemmes } from '../panels/boutique-texte.ts';
 import { Confirmer, petitBouton } from '../panels/Confirmer.tsx';
 import { tycoons } from '../panels/fiche-texte.ts';
+import { MonBlason } from './MonBlason.tsx';
 
 type Choix = { sku: string; currency: 'gems' | 'cash'; cle: string } | null;
 
@@ -27,6 +28,7 @@ export function Boutique({ id, moi }: { id: string; moi: MoiReponse }) {
 
   return (
     <div className="flex flex-col gap-1">
+      <MonBlason moi={moi} />
       <ul aria-labelledby={`${id}-titre`} className="flex flex-col">
         {objets.map((o) => {
           const etat = etatObjet(o, maintenant);
