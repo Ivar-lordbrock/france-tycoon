@@ -7,7 +7,7 @@ import type { CleVue } from '../map/vues.ts';
 export type OngletFiche = 'infos' | 'batiments';
 
 /** Fenêtre ouverte depuis la barre du bas (ou l'avatar, pour le profil). */
-export type Volet = 'communes' | 'quetes' | 'messages' | 'classement' | 'zones' | 'profil';
+export type Volet = 'communes' | 'quetes' | 'messages' | 'classement' | 'zones' | 'profil' | 'boutique';
 
 export interface Chargement {
   communes: number;

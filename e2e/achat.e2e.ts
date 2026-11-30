@@ -1,4 +1,8 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
+import { fermerBase, ouvrirBase } from '../backend/src/db/connexion.ts';
+import { wallet } from '../backend/src/modules/wallet/wallet.ts';
 
 const chiffres = (texte: string | null) => Number((texte ?? '').replace(/\D/g, ''));
 
@@ -79,4 +83,38 @@ test('un nouveau joueur se connecte et achète une commune', async ({ page }) =>
   await expect(page.locator('.nom-commune', { hasText: 'Bloc-Quatre' })).toBeVisible();
   await expect(page.locator('.nom-commune', { hasText: 'Testville' })).toBeVisible();
   await page.screenshot({ path: 'test-results/noms-communes.png' });
+
+  // Boutique (docs/05, 5.8) : fermée en ligne. Ici on met le boost en vente et on donne 60 gemmes, dans la base
+  // de l'essai ; elle est refermée à la fin, quoi qu'il arrive.
+  const db = ouvrirBase(join(tmpdir(), 'france-tycoon-e2e.sqlite'));
+  try {
+    const gemmes = db
+      .transaction(() => {
+        db.prepare("UPDATE shop_items SET is_active = 1 WHERE sku = 'boost_revenu_10_24h'").run();
+        const id = db.prepare("SELECT id FROM users WHERE pseudo = 'Robot Essai'").pluck().get() as number;
+        return wallet.apply(db, { userId: id, currency: 'gems', amount: 60, reason: 'admin_adjustment' }).balance;
+      })
+      .immediate();
+    await page.reload();
+    await page.getByRole('button', { name: /ouvrir la boutique$/ }).click();
+    const boutique = page.getByRole('region', { name: 'Boutique' });
+    await boutique.getByRole('button', { name: '30 gemmes' }).click();
+    await boutique.getByRole('button', { name: 'Acheter', exact: true }).click();
+    await expect(boutique.getByText(/^En cours, encore/)).toBeVisible();
+    await page.screenshot({ path: 'test-results/boutique.png' });
+
+    // Une fête à Testville : +30 % de revenu ici pendant 24 h, 15 gemmes.
+    await page.getByRole('combobox', { name: 'Rechercher une commune' }).fill('Testville');
+    await page.getByRole('option', { name: /Testville/ }).click();
+    await page.getByRole('button', { name: /^Organiser une fête/ }).click();
+    await page.getByRole('button', { name: 'Organiser', exact: true }).click();
+    await expect(page.getByText(/^Fête en cours : \+30 %/)).toBeVisible();
+    await expect
+      .poll(async () => chiffres(await page.locator('dt:has-text("Gemmes") + dd').textContent()))
+      .toBe(gemmes - 30 - 15);
+    await page.screenshot({ path: 'test-results/fete.png' });
+  } finally {
+    db.prepare('UPDATE shop_items SET is_active = 0').run();
+    fermerBase(db);
+  }
 });

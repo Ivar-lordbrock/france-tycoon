@@ -5,10 +5,12 @@ import { useMoi } from '../api/compte.ts';
 import { useQuetes } from '../api/quetes.ts';
 import { Profil } from '../compte/Compte.tsx';
 import { useCarte, type Volet } from '../etat/carte.ts';
+import { gemmes } from '../panels/boutique-texte.ts';
 import { nomRang } from '../panels/classement-texte.ts';
 import { comptePlaces } from '../panels/fiche-texte.ts';
 import { MesTerritoires } from '../panels/MesTerritoires.tsx';
 import { SelecteurZones } from '../panels/SelecteurZones.tsx';
+import { Boutique } from './Boutique.tsx';
 import { CentreMessages } from './CentreMessages.tsx';
 import { ChantierEnCours } from './ChantierEnCours.tsx';
 import { Classement } from './Classement.tsx';
@@ -39,6 +41,7 @@ const TITRES: Record<Volet, string> = {
   classement: 'Classement',
   zones: 'Zones',
   profil: 'Mon profil',
+  boutique: 'Boutique',
 };
 
 /** Barre du bas : un onglet ouvre sa fenêtre juste au-dessus, une seule à la fois ; le même onglet la referme. */
@@ -127,6 +130,7 @@ function sousTitre(volet: Volet, moi: MoiReponse): string | null {
   const territoires = comptePlaces(moi.territories);
   if (volet === 'communes') return territoires;
   if (volet === 'profil') return `${nomRang(moi.rankLevel)}, ${territoires}`;
+  if (volet === 'boutique') return `Tu as ${gemmes(moi.wallet.gems)}`;
   return null;
 }
 
@@ -150,6 +154,8 @@ function Contenu({ volet, moi, onChoisi }: { volet: Volet; moi: MoiReponse | nul
       return <Classement id={id} onChoisi={onChoisi} />;
     case 'profil':
       return <Profil moi={moi} />;
+    case 'boutique':
+      return <Boutique id={id} moi={moi} />;
   }
 }
 

@@ -7,6 +7,7 @@ import { useAcheter, useVendre } from '../api/territoires.ts';
 import { useCarte } from '../etat/carte.ts';
 import { Piece } from '../hud/Icone.tsx';
 import { boutonSecondaire, Confirmer } from './Confirmer.tsx';
+import { FeteLocale } from './FeteLocale.tsx';
 import { tycoons } from './fiche-texte.ts';
 import { BoutonPartager } from './Partager.tsx';
 import { apercuAchat, apercuVente, duree, estAMoi, pertesVente, raisonVente } from './territoires-texte.ts';
@@ -162,6 +163,7 @@ export function ActionsFiche({
             Construire ici
           </button>
           <BoutonPartager nom={fiche.name} />
+          <FeteLocale fiche={fiche} gemmesDispo={moi?.wallet.gems ?? 0} />
           {fiche.actions.canSell ? (
             <button
               ref={declencheur}
