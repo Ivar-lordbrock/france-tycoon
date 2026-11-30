@@ -110,6 +110,16 @@ describe('centre de notifications', () => {
     expect(phraseNotification(dissoute)).toBe(
       'Communauté de communes de Chamonix est dissoute : Servoz n’est plus à toi.',
     );
+    const jumelage = (event: 'proposed' | 'inherited', pseudo: string | null) => ({
+      ...message,
+      kind: 'twinning' as const,
+      payload: { event, insee: '74056', name: 'Chamonix', otherInsee: '29019', otherName: 'Brest', pseudo },
+    });
+    expect(phraseNotification(jumelage('proposed', 'Bruno'))).toBe(
+      'Bruno propose de jumeler Brest avec Chamonix : +10 % de revenu pour les deux. Réponds sur la fiche de Chamonix.',
+    );
+    expect(phraseNotification(jumelage('inherited', null))).toMatch(/^Chamonix est jumelée avec Brest/);
+    expect(communeDe(jumelage('proposed', 'Bruno'))).toEqual({ insee: '74056' });
   });
 });
 

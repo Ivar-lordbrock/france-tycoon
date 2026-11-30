@@ -8,6 +8,7 @@ import { type OptionsAuth, routesAuth } from './modules/auth/routes.ts';
 import { routesBoutique } from './modules/boutique/routes.ts';
 import { routesBatiments, routesCatalogueBatiments } from './modules/buildings/routes.ts';
 import { routesSuivi } from './modules/evenements/suivi.ts';
+import { routesJumelages } from './modules/jumelages/routes.ts';
 import { routesClassement, routesJoueurs } from './modules/leaderboard/routes.ts';
 import { routesMails } from './modules/mails/routes.ts';
 import { routesCarte } from './modules/map/routes.ts';
@@ -83,6 +84,7 @@ export function construireApp({
   app.register(routesBoutique, { prefix: '/api/v1/shop' });
   app.register(routesSite, { prefix: '/api/v1' });
   app.register(routesTerritoires, { prefix: '/api/v1/territories' });
+  app.register(routesJumelages, { prefix: '/api/v1/twinnings' });
   app.register(routesOpa, { prefix: '/api/v1/takeovers' });
   app.register(routesTutoriel, { prefix: '/api/v1/tutorial' });
 

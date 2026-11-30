@@ -289,3 +289,14 @@ Un joueur regroupe **4 de ses communes qui se touchent** (`COMMUNES_PAR_COMMUNAU
 - **Dissolution** : sur demande (les communes restent), ou dès qu'une commune change de propriétaire (OPA réussie, vente, rachat pour inactivité, suppression de compte, admin). Le joueur reçoit le message `community_dissolved`. S'il dépasse alors sa limite, il garde tout ; il ne peut juste plus acheter.
 - **Équilibre** : plafond 12 places, donc 24 communes au plus avec 6 communautés (au lieu de 12). Avec 1 seule place par communauté, ce serait 48 communes (revenus × 4) : non retenu.
 - **À l'écran** : « Mes communes » propose « Regrouper 4 communes voisines » dès 4 communes hors communauté (on coche, le bouton s'allume quand le bloc se tient) et « Dissoudre » (avec confirmation). Le compteur dit « 6 communes · 4 / 4 places ». Sur la carte, les communes d'une communauté ont un fond plus dense et la bulle donne son nom ; la fiche aussi. Annonce aux joueurs et 3 étapes de tutoriel (5.7) : migration 023.
+
+## 5.15 Jumelages
+
+Une de mes communes avec celle d'un **autre joueur** (jamais deux des miennes). Choix de l'utilisateur (30/11/2026), fiche « Jumelage entre communes ».
+
+- **Effet** : **+10 % de revenu** (`JUMELAGE_PCT`) pour chacune des deux communes, tant que le jumelage dure. Il s'ajoute à la fête locale (5.8) : +30 % et +10 % donnent +40 %.
+- **Créneaux** : **1 jumelage par commune** (`JUMELAGES_PAR_COMMUNE`), proposé ou actif. Pas de limite par joueur.
+- **Proposition** : depuis la fiche de la commune d'un autre joueur, je choisis une de mes communes. Il reçoit un message ; sur la fiche de sa commune, il accepte ou refuse. Je peux retirer ma proposition.
+- **Il tient à la commune** : si une des deux communes change de propriétaire (vente à l'État, OPA, inactivité, admin), le jumelage reste et l'autre garde son bonus. Le nouveau propriétaire reçoit un message : il le garde, ou le rompt sur la fiche. Une proposition en attente, elle, est annulée.
+- **Rompre** : chacun des deux propriétaires peut rompre (deux appuis : « Rompre », puis « Oui, rompre ») ; l'autre est prévenu.
+- **Pas fait (plus tard)** : bonus selon la distance ; bâtiment qui donne plus de créneaux.

@@ -351,6 +351,13 @@ export const TERRITOIRES_MAX = 12;
 export const COMMUNES_PAR_COMMUNAUTE = 4;
 export const PLACES_RENDUES_COMMUNAUTE = 2;
 
+/**
+ * Jumelage (5.15) : une de mes communes avec celle d'un autre joueur ; +`JUMELAGE_PCT` % de revenu pour les deux
+ * tant qu'il dure. Au plus `JUMELAGES_PAR_COMMUNE` jumelage (proposé ou actif) par commune.
+ */
+export const JUMELAGE_PCT = 10;
+export const JUMELAGES_PAR_COMMUNE = 1;
+
 /** Places prises par mes communes : une par commune, moins celles que mes communautés rendent. */
 export function placesOccupees(communes: number, communautes: number): number {
   return communes - PLACES_RENDUES_COMMUNAUTE * communautes;

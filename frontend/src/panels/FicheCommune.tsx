@@ -20,6 +20,7 @@ import {
   raisonAchat,
   tycoons,
 } from './fiche-texte.ts';
+import { Jumelage } from './Jumelage.tsx';
 import { OngletBatiments } from './OngletBatiments.tsx';
 import { silhouette } from './silhouette.ts';
 import { estAMoi } from './territoires-texte.ts';
@@ -160,6 +161,7 @@ export function FicheCommune() {
 
           <ActionsFiche key={fiche.insee} fiche={fiche} moi={moi ?? null} raisonsAchat={raisons} />
           <ActionsOpa key={`opa-${fiche.insee}`} fiche={fiche} moi={moi ?? null} />
+          <Jumelage key={`jumelage-${fiche.insee}`} fiche={fiche} connecte={!!moi} />
 
           {!aMoi && fiche.buildings.length > 0 && (
             <>

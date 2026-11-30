@@ -108,6 +108,20 @@ export type ContenuSignalementClos = z.infer<typeof contenuSignalementClosSchema
 export const contenuCommunauteDissouteSchema = z.object({ name: z.string(), territoryName: z.string() });
 export type ContenuCommunauteDissoute = z.infer<typeof contenuCommunauteDissouteSchema>;
 
+/**
+ * Jumelage (5.15), vu par celui qui reçoit le message : `insee`/`name` = sa commune, `other*` = l'autre,
+ * `pseudo` = le joueur qui a agi (pour `inherited` : le propriétaire de l'autre commune, `null` si elle est libre).
+ */
+export const contenuJumelageSchema = z.object({
+  event: z.enum(['proposed', 'accepted', 'refused', 'cancelled', 'ended', 'inherited']),
+  insee: z.string(),
+  name: z.string(),
+  otherInsee: z.string(),
+  otherName: z.string(),
+  pseudo: z.string().nullable(),
+});
+export type ContenuJumelage = z.infer<typeof contenuJumelageSchema>;
+
 /** Annonce de l'équipe Kadastr à tous les joueurs (écrite par une migration, ex. 020). */
 export const contenuAnnonceSchema = z.object({ message: z.string() });
 export type ContenuAnnonce = z.infer<typeof contenuAnnonceSchema>;
@@ -141,6 +155,7 @@ export const notificationSchema = z.discriminatedUnion('kind', [
   z.object({ ...message, kind: z.literal('project_completed'), payload: contenuProjetReussiSchema }),
   z.object({ ...message, kind: z.literal('announcement'), payload: contenuAnnonceSchema }),
   z.object({ ...message, kind: z.literal('community_dissolved'), payload: contenuCommunauteDissouteSchema }),
+  z.object({ ...message, kind: z.literal('twinning'), payload: contenuJumelageSchema }),
 ]);
 /** Un message du jeu (à ne pas confondre avec `Notification` du navigateur). */
 export type NotificationJeu = z.infer<typeof notificationSchema>;

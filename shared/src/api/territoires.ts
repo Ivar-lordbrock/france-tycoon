@@ -21,6 +21,20 @@ export const communauteCourteSchema = z.object({ id: entier.positive(), name: z.
 export type CommunauteCourte = z.infer<typeof communauteCourteSchema>;
 const raisonsSchema = z.array(z.enum(CODES_ERREUR));
 
+/**
+ * Jumelage de la commune (5.15) : en cours ou proposé (une proposition ne se voit que du propriétaire).
+ * `incoming` : proposition reçue par le propriétaire de cette commune, qui peut l'accepter.
+ */
+export const jumelageFicheSchema = z.object({
+  id: entier.positive(),
+  status: z.enum(['proposed', 'active']),
+  /** L'autre commune et son propriétaire (`null` : elle est libre). */
+  partner: z.object({ insee: z.string(), name: z.string(), pseudo: z.string().nullable() }),
+  incoming: z.boolean(),
+  pct: entier.positive(),
+});
+export type JumelageFiche = z.infer<typeof jumelageFicheSchema>;
+
 export const ficheCommuneSchema = z.object({
   insee: z.string(),
   name: z.string(),
@@ -56,6 +70,7 @@ export const ficheCommuneSchema = z.object({
   takeover: z.object({ id: entier, endsAt: entier }).nullable(),
   /** Fête locale en cours (boutique, 5.8) : revenu +`pct` % jusqu'à `until` ; seulement pour son propriétaire. */
   festival: z.object({ until: entier, pct: entier }).nullable(),
+  twinning: jumelageFicheSchema.nullable(),
   buildings: z.array(
     z.object({
       id: entier,
@@ -84,3 +99,15 @@ export const ficheCommuneSchema = z.object({
   }),
 });
 export type FicheCommune = z.infer<typeof ficheCommuneSchema>;
+
+// POST /twinnings — proposer de jumeler une de mes communes (`from`) avec celle d'un autre joueur (`to`) ;
+// POST /twinnings/:id/accept — accepter ; DELETE /twinnings/:id — refuser, annuler ou rompre (5.15)
+
+export const proposerJumelageCorpsSchema = z.object({
+  from: inseeParamsSchema.shape.insee,
+  to: inseeParamsSchema.shape.insee,
+});
+export type ProposerJumelageCorps = z.infer<typeof proposerJumelageCorpsSchema>;
+export const jumelageParamsSchema = z.object({ id: z.coerce.number().int().positive() });
+export const jumelageReponseSchema = z.object({ id: entier.positive(), status: z.enum(['proposed', 'active']) });
+export type JumelageReponse = z.infer<typeof jumelageReponseSchema>;
