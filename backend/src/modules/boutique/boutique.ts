@@ -1,8 +1,23 @@
-import type { AchatBoutiqueReponse, ObjetBoutique, Portefeuille, SorteObjet } from '@france-tycoon/shared';
+import {
+  ACCELERATION_MAX_S,
+  type AchatBoutiqueReponse,
+  FETE_DUREE_S,
+  FETE_PRIX_GEMMES,
+  type ObjetBoutique,
+  type Portefeuille,
+  type PortefeuilleReponse,
+  type ProfilSaison,
+  pctFete,
+  pctSaison,
+  prixAcceleration,
+  type SorteObjet,
+  saisonDeLaSemaine,
+  semaineParis,
+} from '@france-tycoon/shared';
 import type { Base } from '../../db/connexion.ts';
 import { ErreurMetier } from '../../erreurs.ts';
 import { creerRecalculLimite } from '../buildings/limites.ts';
-import { creerEncaisseur } from '../income/revenus.ts';
+import { creerEncaisseur, SAISONS_ACTIVES } from '../income/revenus.ts';
 import { mouvementDejaFait } from '../wallet/idempotence.ts';
 import { type Devise, wallet } from '../wallet/wallet.ts';
 
@@ -56,6 +71,35 @@ export function creerBoutique(db: Base) {
   );
   const encaisser = creerEncaisseur(db);
   const recalculerLimite = creerRecalculLimite(db);
+  const ouverte = db.prepare<[], number>('SELECT 1 FROM shop_items WHERE is_active = 1 LIMIT 1').pluck();
+  const commune = db.prepare<[string], { id: number; ownerId: number | null; profil: ProfilSaison | null }>(
+    'SELECT id, owner_id AS ownerId, season_profile AS profil FROM territories WHERE insee_code = ?',
+  );
+  const feteEnCours = db
+    .prepare<[number, number], number | null>(
+      'SELECT max(ends_at) FROM territory_festivals WHERE territory_id = ? AND ends_at > ?',
+    )
+    .pluck();
+  const ajouterFete = db
+    .prepare<[number, number, number, number, number, number], number>(`
+      INSERT INTO territory_festivals (territory_id, user_id, income_pct, starts_at, ends_at, gems_paid)
+      VALUES (?, ?, ?, ?, ?, ?) RETURNING id`)
+    .pluck();
+  const chantier = db.prepare<[number], { ownerId: number | null; finit: number | null }>(`
+    SELECT t.owner_id AS ownerId, b.works_ends_at AS finit
+    FROM buildings AS b JOIN territories AS t ON t.id = b.territory_id
+    WHERE b.id = ? AND b.target_level IS NOT NULL`);
+  const finirMaintenant = db.prepare<[number, number]>('UPDATE buildings SET works_ends_at = ? WHERE id = ?');
+
+  function exigerOuverte() {
+    if (!ouverte.get()) throw new ErreurMetier('SHOP_ITEM_UNAVAILABLE', 404, 'La boutique est fermée.');
+  }
+
+  function lirePortefeuille(moi: number): Portefeuille {
+    const p = portefeuille.get(moi);
+    if (!p) throw new Error(`Joueur inconnu : ${moi}`);
+    return p;
+  }
 
   function catalogue(moi: number | null, maintenant: number): ObjetBoutique[] {
     const miens = new Map(moi === null ? [] : mesObjets.all(maintenant, moi).map((m) => [m.shopItemId, m]));
@@ -114,5 +158,74 @@ export function creerBoutique(db: Base) {
     return { item, wallet: wallet_ };
   }
 
-  return { catalogue, acheter };
+  /** POST /shop/festival : une fête dans une de mes communes, +30 % (+45 % en haute saison) pendant 24 h. */
+  function organiserFete(moi: number, insee: string, maintenant: number, cle?: string): PortefeuilleReponse {
+    db.transaction(() => {
+      exigerOuverte();
+      encaisser(moi, maintenant); // encaisse d'abord : la fête ne compte qu'à partir de maintenant
+      if (mouvementDejaFait(db, cle)) return;
+      const c = commune.get(insee);
+      if (!c) throw new ErreurMetier('TERRITORY_NOT_FOUND', 404, `Aucune commune française avec le code ${insee}.`);
+      if (c.ownerId !== moi) throw new ErreurMetier('FORBIDDEN', 403, 'Cette commune n’est pas à toi.');
+      const fin = feteEnCours.get(c.id, maintenant);
+      if (fin) throw new ErreurMetier('SHOP_LIMIT_REACHED', 409, 'Une fête a déjà lieu ici.', { activeUntil: fin });
+      const saison = SAISONS_ACTIVES ? pctSaison(c.profil, saisonDeLaSemaine(semaineParis(maintenant))) : 100;
+      const id = ajouterFete.get(
+        c.id,
+        moi,
+        pctFete(saison),
+        maintenant,
+        maintenant + FETE_DUREE_S,
+        FETE_PRIX_GEMMES,
+      ) as number;
+      wallet.apply(db, {
+        userId: moi,
+        currency: 'gems',
+        amount: -FETE_PRIX_GEMMES,
+        reason: 'shop_purchase',
+        ref: { type: 'territory_festival', id },
+        idempotencyKey: cle,
+        metadata: { insee },
+      });
+    }).immediate();
+    return { wallet: lirePortefeuille(moi) };
+  }
+
+  /** POST /shop/speedup : finit tout de suite un de mes chantiers, s'il reste au plus 2 h (5.8). */
+  function accelerer(moi: number, buildingId: number, maintenant: number, cle?: string): PortefeuilleReponse {
+    db.transaction(() => {
+      exigerOuverte();
+      encaisser(moi, maintenant); // encaisse d'abord : le revenu jusqu'à maintenant est au niveau d'avant
+      if (mouvementDejaFait(db, cle)) return;
+      const c = chantier.get(buildingId);
+      if (!c || c.ownerId !== moi || c.finit === null || c.finit <= maintenant) {
+        throw new ErreurMetier('NO_WORKS_IN_PROGRESS', 409, 'Pas de chantier en cours ici.');
+      }
+      const reste = c.finit - maintenant;
+      if (reste > ACCELERATION_MAX_S) {
+        throw new ErreurMetier(
+          'SHOP_LIMIT_REACHED',
+          409,
+          'On accélère seulement les 2 dernières heures d’un chantier.',
+          {
+            availableAt: c.finit - ACCELERATION_MAX_S,
+          },
+        );
+      }
+      wallet.apply(db, {
+        userId: moi,
+        currency: 'gems',
+        amount: -prixAcceleration(reste),
+        reason: 'shop_purchase',
+        ref: { type: 'building', id: buildingId },
+        idempotencyKey: cle,
+        metadata: { speedup: reste },
+      });
+      finirMaintenant.run(maintenant, buildingId);
+      encaisser(moi, maintenant); // termine le chantier : niveau, message, quêtes, limite de territoires
+    }).immediate();
+    return { wallet: lirePortefeuille(moi) };
+  }
+
+  return { catalogue, acheter, organiserFete, accelerer };
 }

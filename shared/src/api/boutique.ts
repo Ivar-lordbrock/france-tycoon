@@ -41,5 +41,14 @@ export const achatBoutiqueCorpsSchema = z.object({
 });
 export type AchatBoutiqueCorps = z.infer<typeof achatBoutiqueCorpsSchema>;
 
+// POST /shop/festival — une fête dans une de mes communes ; POST /shop/speedup — finir un de mes chantiers
+
+export const feteCorpsSchema = z.object({ insee: z.string().length(5) });
+export type FeteCorps = z.infer<typeof feteCorpsSchema>;
+export const accelerationCorpsSchema = z.object({ buildingId: entier.positive() });
+export type AccelerationCorps = z.infer<typeof accelerationCorpsSchema>;
+export const portefeuilleReponseSchema = z.object({ wallet: portefeuilleSchema });
+export type PortefeuilleReponse = z.infer<typeof portefeuilleReponseSchema>;
+
 export const achatBoutiqueReponseSchema = z.object({ item: objetBoutiqueSchema, wallet: portefeuilleSchema });
 export type AchatBoutiqueReponse = z.infer<typeof achatBoutiqueReponseSchema>;

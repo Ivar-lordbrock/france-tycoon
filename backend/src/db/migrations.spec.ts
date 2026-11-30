@@ -49,8 +49,9 @@ describe('exécuteur de migrations', () => {
       '021_communes_voisines.sql',
       '022_communautes.sql',
       '023_tuto_communautes.sql',
+      '024_fetes_locales.sql',
     ]);
-    expect(versionDuSchema(db)).toBe('023');
+    expect(versionDuSchema(db)).toBe('024');
     expect(db.prepare('SELECT count(*) FROM building_types').pluck().get()).toBe(7);
     const traces = db.prepare('SELECT version, name, length(checksum) AS l FROM schema_migrations').all();
     expect(traces).toEqual([
@@ -77,6 +78,7 @@ describe('exécuteur de migrations', () => {
       { version: '021', name: '021_communes_voisines.sql', l: 64 },
       { version: '022', name: '022_communautes.sql', l: 64 },
       { version: '023', name: '023_tuto_communautes.sql', l: 64 },
+      { version: '024', name: '024_fetes_locales.sql', l: 64 },
     ]);
   });
 

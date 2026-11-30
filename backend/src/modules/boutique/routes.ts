@@ -1,4 +1,11 @@
-import { achatBoutiqueCorpsSchema, achatBoutiqueReponseSchema, boutiqueReponseSchema } from '@france-tycoon/shared';
+import {
+  accelerationCorpsSchema,
+  achatBoutiqueCorpsSchema,
+  achatBoutiqueReponseSchema,
+  boutiqueReponseSchema,
+  feteCorpsSchema,
+  portefeuilleReponseSchema,
+} from '@france-tycoon/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { exigerJoueur } from '../auth/requete.ts';
 import { cleIdempotence } from '../wallet/idempotence.ts';
@@ -20,6 +27,20 @@ export const routesBoutique: FastifyPluginAsyncZod = async (app) => {
     (req) => {
       const moi = exigerJoueur(req);
       return boutique.acheter(moi, req.body.sku, req.body.currency, maintenant(), cleIdempotence(req, 'boutique', moi));
+    },
+  );
+
+  app.post('/festival', { schema: { body: feteCorpsSchema, response: { 200: portefeuilleReponseSchema } } }, (req) => {
+    const moi = exigerJoueur(req);
+    return boutique.organiserFete(moi, req.body.insee, maintenant(), cleIdempotence(req, 'fete', moi));
+  });
+
+  app.post(
+    '/speedup',
+    { schema: { body: accelerationCorpsSchema, response: { 200: portefeuilleReponseSchema } } },
+    (req) => {
+      const moi = exigerJoueur(req);
+      return boutique.accelerer(moi, req.body.buildingId, maintenant(), cleIdempotence(req, 'acceleration', moi));
     },
   );
 };
