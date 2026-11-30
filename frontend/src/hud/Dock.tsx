@@ -31,7 +31,7 @@ const ONGLETS: Onglet[] = [
   { cle: 'quetes', libelle: 'Quêtes', icone: 'drapeau', tuto: 'quests-button saison' },
   { cle: 'messages', libelle: 'Messages', icone: 'cloche' },
   { cle: 'classement', libelle: 'Classement', icone: 'coupe', tuto: 'leaderboard-button' },
-  { cle: 'boutique', libelle: 'Boutique', icone: 'sac' },
+  { cle: 'boutique', libelle: 'Boutique', icone: 'sac', tuto: 'shop-button' },
   { cle: 'zones', libelle: 'Zones', icone: 'globe', tuto: 'zone-selector', telephone: true },
 ];
 

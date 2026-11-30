@@ -197,4 +197,28 @@ describe('boutique (5.8)', () => {
     expect((await poster('/equip', { sku: 'boost_revenu_10_24h' })).json().error.code).toBe('SHOP_ITEM_UNAVAILABLE');
     expect(boutiqueReponseSchema.parse(await lire('/shop/items')).items[0]?.equipped).toBe(true);
   });
+
+  it('un titre acheté s’affiche au classement et sur le profil, sans toucher au style ; on peut le retirer', async () => {
+    const { donner, acheter, lire, poster } = await partie(['skin_tour_eiffel', 'titre_maire_batisseur']);
+    const titres = async () => [
+      (await lire('/leaderboard?scope=national')).players[0]?.title,
+      (await lire('/players/Alice')).title,
+    ];
+    expect(await titres()).toEqual([null, null]);
+
+    donner(100);
+    await acheter('skin_tour_eiffel');
+    const achat = achatBoutiqueReponseSchema.parse((await acheter('titre_maire_batisseur')).json());
+    expect(achat.item).toMatchObject({ kind: 'title', title: 'Maire bâtisseur', equipped: true, priceGems: 20 });
+    expect(achat.wallet.gems).toBe(30);
+    expect(await titres()).toEqual(['Maire bâtisseur', 'Maire bâtisseur']);
+
+    const retire = boutiqueReponseSchema.parse((await poster('/equip', { sku: null, kind: 'title' })).json());
+    expect(retire.items.map((o) => [o.sku, o.equipped])).toEqual([
+      ['skin_tour_eiffel', true],
+      ['titre_maire_batisseur', false],
+    ]);
+    expect(await titres()).toEqual([null, null]);
+    expect((await poster('/equip', { sku: 'skin_tour_eiffel', kind: 'title' })).statusCode).toBe(404);
+  });
 });

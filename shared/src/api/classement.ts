@@ -38,6 +38,8 @@ export const ligneClassementSchema = z.object({
   territories: entier.nonnegative(),
   /** 0 Entrepreneur … 4 Tycoon (`RANGS`). */
   rankLevel: entier.nonnegative(),
+  /** Titre de maire porté (boutique), sinon `null`. */
+  title: z.string().nullable(),
 });
 export type LigneClassement = z.infer<typeof ligneClassementSchema>;
 
@@ -62,6 +64,8 @@ export const profilPublicSchema = z.object({
   avatar: z.string().nullable(),
   markerColor: z.string(),
   rankLevel: entier.nonnegative(),
+  /** Titre de maire porté (boutique), sinon `null`. */
+  title: z.string().nullable(),
   netWorth: entier.nonnegative(),
   /** Place au classement national. */
   nationalRank: entier.positive(),

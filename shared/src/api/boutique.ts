@@ -6,7 +6,7 @@ import { portefeuilleSchema } from './economie.ts';
 const entier = z.number().int();
 
 /** Familles d'objets (`shop_items.kind`). */
-export const SORTES_OBJET = ['marker_skin', 'build_queue_slot', 'income_boost', 'territory_slot'] as const;
+export const SORTES_OBJET = ['marker_skin', 'build_queue_slot', 'income_boost', 'territory_slot', 'title'] as const;
 export type SorteObjet = (typeof SORTES_OBJET)[number];
 
 // GET /shop/items : la boutique est fermée tant qu'aucun objet n'est en vente (liste vide).
@@ -29,7 +29,9 @@ export const objetBoutiqueSchema = z.object({
   activeUntil: entier.nullable(),
   /** Style sur la carte (`marker_skin`) : `tour_eiffel`, `phare_breton`, `case_creole` ; sinon `null`. */
   skin: z.string().nullable(),
-  /** Style porté en ce moment (un seul à la fois). */
+  /** Titre de maire (`title`), affiché à côté du pseudo ; sinon `null`. */
+  title: z.string().nullable(),
+  /** Style ou titre porté en ce moment (un de chaque à la fois). */
   equipped: z.boolean(),
 });
 export type ObjetBoutique = z.infer<typeof objetBoutiqueSchema>;
@@ -54,9 +56,12 @@ export type AccelerationCorps = z.infer<typeof accelerationCorpsSchema>;
 export const portefeuilleReponseSchema = z.object({ wallet: portefeuilleSchema });
 export type PortefeuilleReponse = z.infer<typeof portefeuilleReponseSchema>;
 
-// POST /shop/equip — porter un de mes styles sur la carte, ou aucun (`null`)
+// POST /shop/equip — porter un de mes styles (ou titres), ou aucun (`null`)
 
-export const equiperCorpsSchema = z.object({ sku: z.string().min(1).max(64).nullable() });
+export const equiperCorpsSchema = z.object({
+  sku: z.string().min(1).max(64).nullable(),
+  kind: z.enum(['marker_skin', 'title']).default('marker_skin'),
+});
 export type EquiperCorps = z.infer<typeof equiperCorpsSchema>;
 
 export const achatBoutiqueReponseSchema = z.object({ item: objetBoutiqueSchema, wallet: portefeuilleSchema });

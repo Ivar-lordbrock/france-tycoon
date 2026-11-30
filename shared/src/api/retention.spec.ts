@@ -100,6 +100,7 @@ describe('contrat des quêtes, du tutoriel et du classement (étape 5)', () => {
       avatar: null,
       markerColor: '#2563eb',
       rankLevel: 1,
+      title: null,
       netWorth: 300_000,
       nationalRank: 3,
       createdAt: 1_790_000_000,

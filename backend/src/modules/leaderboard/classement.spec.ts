@@ -147,6 +147,7 @@ describe('GET /leaderboard', () => {
         netWorth: 300_000,
         territories: 0,
         rankLevel: 1,
+        title: null,
       },
       expect.objectContaining({ rank: 2, pseudo: 'Bruno', netWorth: CAPITAL_DEPART + 50_000, territories: 1 }),
       expect.objectContaining({ rank: 3, pseudo: 'Alice', netWorth: CAPITAL_DEPART }),

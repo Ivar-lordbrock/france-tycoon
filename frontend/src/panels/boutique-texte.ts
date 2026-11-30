@@ -17,6 +17,8 @@ export function effetObjet(o: Pick<ObjetBoutique, 'kind' | 'durationSeconds'>): 
       return 'Une commune de plus dans ta limite.';
     case 'marker_skin':
       return 'Un nouveau style pour tes communes sur la carte.';
+    case 'title':
+      return 'À côté de ton nom, au classement et sur ton profil.';
   }
 }
 
