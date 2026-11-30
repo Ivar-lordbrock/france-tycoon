@@ -54,6 +54,8 @@ export const ficheCommuneSchema = z.object({
   /** Fin du bouclier en cours (secondes Unix), `null` s'il n'y en a pas. */
   shieldUntil: entier.nullable(),
   takeover: z.object({ id: entier, endsAt: entier }).nullable(),
+  /** Fête locale en cours (boutique, 5.8) : revenu +`pct` % jusqu'à `until` ; seulement pour son propriétaire. */
+  festival: z.object({ until: entier, pct: entier }).nullable(),
   buildings: z.array(
     z.object({
       id: entier,

@@ -251,6 +251,23 @@ body {
     0 0 8px rgb(0 0 0 / 0.7);
 }
 
+/* Styles de la boutique (map/style.ts, STYLES_CARTE) : le nom de mes communes change aussi. */
+.leaflet-tooltip.nom-commune.style-tour_eiffel {
+  color: #e9b872;
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
+}
+.leaflet-tooltip.nom-commune.style-phare_breton {
+  color: #fff;
+  text-shadow:
+    0 0 3px rgb(0 0 0 / 0.9),
+    0 0 10px rgb(56 189 248 / 0.9);
+}
+.leaflet-tooltip.nom-commune.style-case_creole {
+  color: #86efac;
+  font-style: italic;
+}
+
 /* Le zoom est en bas à droite (le haut appartient au compte et à la fiche) ; sur téléphone, on zoome avec les doigts. */
 @media (width < 48rem) {
   .leaflet-control-zoom {

@@ -86,6 +86,9 @@ export function creerLecteurFiche(db: Base) {
   const opaEnCours = db.prepare<[number], { id: number; endsAt: number }>(
     "SELECT id, expires_at AS endsAt FROM takeovers WHERE territory_id = ? AND status = 'pending'",
   );
+  const fete = db.prepare<[number, number, number], { until: number; pct: number }>(`
+    SELECT ends_at AS until, income_pct AS pct FROM territory_festivals
+    WHERE territory_id = ? AND user_id = ? AND ends_at > ? ORDER BY ends_at DESC LIMIT 1`);
   const joueur = creerLecteurJoueurAchat(db);
   const evaluerOpa = creerEvaluationOpa(db);
   const reglages = creerLecteurReglages(db);
@@ -155,6 +158,7 @@ export function creerLecteurFiche(db: Base) {
       isCapital: t.isCapital === 1,
       shieldUntil: bouclier,
       takeover: opa,
+      festival: t.ownerId !== null && t.ownerId === moi ? (fete.get(t.id, moi, maintenant) ?? null) : null,
       // Un chantier fini s'affiche terminé, même si son propriétaire n'est pas encore revenu le valider.
       buildings: liste.map((b) =>
         chantierFini(b, maintenant)

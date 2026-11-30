@@ -83,6 +83,14 @@ export interface TerritoireRevenu {
   profil?: ProfilSaison | null;
   /** Habitants : une grande ville subit la canicule (aléas, 5.13). */
   population?: number;
+  /** Fêtes locales achetées en boutique (5.8) : +`pct` % de `debut` (compris) à `fin` (exclue). */
+  fetes?: readonly FeteLocale[];
+}
+
+export interface FeteLocale {
+  debut: number;
+  fin: number;
+  pct: number;
 }
 
 /**
@@ -98,9 +106,10 @@ export function revenuDuJoueur(
   const saison = saisons ? saisonDeLaSemaine(semaineParis(instant)) : null;
   const alea = saisons ? aleaEnCours(instant) : null;
   const revenus = territoires.map((t) => {
-    const r = revenuDuTerritoire(t.baseValue, t.batiments, instant);
-    if (!saison) return r;
-    return ajuster(r, pctSaison(t.profil, saison) + (alea ? bonusAlea(alea, t.profil, t.population ?? 0) : 0));
+    let r = revenuDuTerritoire(t.baseValue, t.batiments, instant);
+    if (saison) r = ajuster(r, pctSaison(t.profil, saison) + (alea ? bonusAlea(alea, t.profil, t.population ?? 0) : 0));
+    const fete = t.fetes?.find((f) => f.debut <= instant && instant < f.fin);
+    return fete ? ajuster(r, 100 + fete.pct) : r;
   });
   return ajuster(revenuJoueur(revenus), pct);
 }
@@ -119,7 +128,8 @@ export function cumulDepuis(
   const fins = new Set<number>(reglages?.ruptures);
   // Saisons et aléas : le revenu change aussi à minuit (heure de Paris), le lundi ou au début et à la fin d'un aléa.
   if (saisons) for (let m = prochainMinuitParis(depuis); m < maintenant; m = prochainMinuitParis(m)) fins.add(m);
-  for (const { batiments } of territoires) {
+  for (const { batiments, fetes } of territoires) {
+    for (const f of fetes ?? []) for (const a of [f.debut, f.fin]) if (a > depuis && a <= maintenant) fins.add(a);
     for (const b of batiments) {
       if (b.targetLevel !== null && b.worksEndsAt !== null && b.worksEndsAt > depuis && b.worksEndsAt <= maintenant) {
         fins.add(b.worksEndsAt);
@@ -164,13 +174,28 @@ export function creerLecteurRevenus(db: Base) {
     WHERE t.owner_id = ?
     ORDER BY b.id`);
 
-  /** Territoires du joueur, rangés par id, chacun avec ses bâtiments. */
-  return function lireTerritoiresRevenu(moi: number): Map<number, TerritoireRevenu & { batiments: BatimentJoueur[] }> {
-    const parTerritoire = new Map<number, TerritoireRevenu & { batiments: BatimentJoueur[] }>();
+  // Ses fêtes dans ses communes : celle d'une commune perdue ne compte plus (elle n'est plus dans la liste).
+  const fetes = db.prepare<[number, number], FeteLocale & { territoireId: number }>(`
+    SELECT territory_id AS territoireId, starts_at AS debut, ends_at AS fin, income_pct AS pct
+    FROM territory_festivals WHERE user_id = ? AND ends_at > ? ORDER BY starts_at, id`);
+
+  /** Territoires du joueur, rangés par id, chacun avec ses bâtiments et ses fêtes finies après `depuis`. */
+  return function lireTerritoiresRevenu(
+    moi: number,
+    depuis = 0,
+  ): Map<number, TerritoireRevenu & { batiments: BatimentJoueur[]; fetes: FeteLocale[] }> {
+    const parTerritoire = new Map<number, TerritoireRevenu & { batiments: BatimentJoueur[]; fetes: FeteLocale[] }>();
     for (const t of territoires.all(moi))
-      parTerritoire.set(t.id, { baseValue: t.baseValue, profil: t.profil, population: t.population, batiments: [] });
+      parTerritoire.set(t.id, {
+        baseValue: t.baseValue,
+        profil: t.profil,
+        population: t.population,
+        batiments: [],
+        fetes: [],
+      });
     for (const ligne of batiments.all(moi))
       parTerritoire.get(ligne.territoryId)?.batiments.push(versBatimentRevenu(ligne));
+    for (const { territoireId, ...f } of fetes.all(moi, depuis)) parTerritoire.get(territoireId)?.fetes.push(f);
     return parTerritoire;
   };
 }
@@ -226,8 +251,8 @@ export function creerEncaisseurSimple(db: Base) {
     const j = joueur.get(moi);
     if (!j) throw new Error(`Joueur inconnu : ${moi}`);
 
-    const territoires = [...lireTerritoires(moi).values()];
-    const reglages = lireReglages(j.depuis, maintenant);
+    const territoires = [...lireTerritoires(moi, j.depuis).values()];
+    const reglages = lireReglages(j.depuis, maintenant, moi); // boosts du joueur compris
     const { gain, reste } = partagerCumul(cumulDepuis(territoires, j.depuis, maintenant, reglages), j.reste);
 
     // Chantiers finis : le niveau visé devient le niveau actif ; un message pour le résumé au retour.

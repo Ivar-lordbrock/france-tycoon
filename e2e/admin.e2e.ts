@@ -58,11 +58,25 @@ test('un admin voit les 6 vues, prévoit un événement pour demain, l’arrête
   await ligne.getByRole('button', { name: 'Confirmer l’arrêt' }).click();
   await expect(ligne.getByText('Annulé')).toBeVisible();
 
+  // Boutique : un prix changé à chaud, puis remis (un objet qu'aucun autre essai n'utilise).
+  const boutique = page.locator('section', { has: page.getByRole('heading', { name: 'Boutique' }) });
+  const prix = boutique.getByLabel('Prix en gemmes de Marqueur « Case créole »');
+  await expect(prix).toHaveValue('50');
+  await prix.fill('45');
+  const ligneStyle = boutique.getByRole('row').filter({ hasText: 'Marqueur « Case créole »' });
+  await ligneStyle.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(prix).toHaveValue('45');
+  await expect(ligneStyle.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
+  await prix.fill('50');
+  await ligneStyle.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(ligneStyle.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
+
   // L'arrêt est dans le journal d'audit de la vue « Anti-triche & logs ».
   await page.getByRole('button', { name: 'Anti-triche & logs' }).click();
   await expect(page.getByRole('heading', { name: 'Alertes' })).toBeVisible();
   await page.getByRole('button', { name: 'Audit de l’équipe' }).click();
   await expect(page.getByRole('cell', { name: 'Événement arrêté' }).first()).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Objet de boutique modifié' }).first()).toBeVisible();
   await expect(page.getByRole('link', { name: 'Joueurs' })).toBeVisible(); // export CSV (admin)
 });
 

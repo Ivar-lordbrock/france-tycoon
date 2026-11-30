@@ -127,7 +127,8 @@ export function Communes({ actif }: { actif: boolean }) {
       if (commune.properties.state === 'mine') {
         const nom = document.createElement('span');
         nom.textContent = commune.properties.name;
-        calque.bindTooltip(nom, { permanent: true, direction: 'center', className: 'nom-commune' });
+        const habit = commune.properties.skin ? ` style-${commune.properties.skin}` : '';
+        calque.bindTooltip(nom, { permanent: true, direction: 'center', className: `nom-commune${habit}` });
       }
       calque.setStyle(
         styleCommune(commune.properties, {

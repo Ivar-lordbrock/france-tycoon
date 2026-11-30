@@ -181,7 +181,7 @@ LIMIT 3000;
 
 ### Rétention
 
-**`tutorials`** + **`user_tutorial_steps`** — 13 étapes (3 ajoutées par la migration 023) ; chacune dit quel élément mettre en avant (`ui_anchor`), quel événement la valide (`completion_event`) et qui la valide (`server` pour les actions de jeu, `client` pour « j'ai zoomé »).
+**`tutorials`** + **`user_tutorial_steps`** — 14 étapes (3 ajoutées par la migration 023, 1 par la 025) ; chacune dit quel élément mettre en avant (`ui_anchor`), quel événement la valide (`completion_event`) et qui la valide (`server` pour les actions de jeu, `client` pour « j'ai zoomé »).
 
 **`daily_quests`** (catalogue) + **`user_quests`** — 3 quêtes par joueur et par jour (`slot` 1 = facile, 2 = moyenne, 3 = difficile). La récompense est figée au tirage. Contraintes : une quête ne sort pas deux fois le même jour, pas de 4ᵉ quête, pas de réclamation avant d'avoir fini. `seen_refs` (migration 006) : ce qui a déjà compté pour la quête (commune, zone, heure d'encaissement), en tableau JSON. Une quête réussie écrit un message `kind = 'quest_completed'` (`contenuQueteTermineeSchema`, shared/src/api/notifications.ts).
 
@@ -189,10 +189,11 @@ LIMIT 3000;
 
 **`notifications`** — OPA reçue, OPA résolue, chantier fini, alerte d'inactivité. OPA : `takeover_received` (au défenseur, au lancement), `takeover_resolved` (à l'autre joueur à chaque issue ; aux deux pour `succeeded`). Inactivité : `inactivity_warning` (J+11, une fois par absence), `inactivity_released` (J+14, nombre de territoires et total racheté). Index partiel sur les non lues. Chantier fini : `kind = 'building_done'`, `payload` au format `chantierFiniSchema` (shared/src/api/economie.ts), `created_at` = date de fin du chantier ; écrit par l'encaissement (`backend/src/modules/income/revenus.ts`). Annonce de l'équipe : `kind = 'announcement'`, `payload` `{ message }`, écrite pour tous les joueurs par une migration (020 : saisons allumées).
 
-### Monétisation V2 (créée, inactive)
+### Boutique et monétisation
 
-- **`shop_items`** : skins de marqueurs, 2ᵉ file de construction, boost de revenus temporaire, emplacement de territoire. `is_active = 0` partout en V1. Les objets « de puissance » ont aussi un prix en cash.
-- **`user_items`** : objets possédés, `expires_at` pour les boosts, `is_equipped` pour les skins.
+- **`shop_items`** : skins de marqueurs, 2ᵉ file de construction, boost de revenus temporaire, emplacement de territoire. La boutique est fermée tant qu'aucun objet n'a `is_active = 1` (`backend/src/modules/boutique/`) ; la migration 025 met les 6 objets en vente. Les objets « de puissance » ont aussi un prix en cash.
+- **`user_items`** : objets achetés (`source = 'shop'`), `expires_at` pour les boosts, `is_equipped` pour les skins. Un boost de revenu compte comme un événement réservé au joueur dans son calendrier des réglages (`reglages/calendrier.ts`, `income_pct` de l'effet) : il entre dans ses revenus de `acquired_at` à `expires_at`.
+- **`territory_festivals`** (migration 024) : fêtes locales payées en gemmes. Une à la fois par commune ; `income_pct` est figé à l'achat (30, ou 45 en haute saison) et le revenu de la commune monte de ce % entre `starts_at` et `ends_at`, pour l'organisateur seulement (`user_id`), tant qu'il la possède.
 - **`payment_orders`** : commandes Stripe (V2). Le webhook Stripe créditera les gemmes via `wallet.apply(..., reason: 'gems_purchase')`.
 
 ### Exploitation

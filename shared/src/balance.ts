@@ -237,6 +237,27 @@ export function revenuJoueur(revenusTerritoires: readonly number[], boostPct = 0
   return Math.round(total * (1 + boost / 100));
 }
 
+// --- Boutique (5.8) : fête locale et accélération d'un chantier, payées en gemmes ---
+
+/** Fête locale (concert, festival, marché…) : revenu d'une commune +30 % pendant 24 h, +45 % en haute saison. */
+export const FETE_PRIX_GEMMES = 15;
+export const FETE_DUREE_S = 24 * 3_600;
+export const FETE_PCT = 30;
+export const FETE_PCT_HAUTE_SAISON = 45;
+
+/** % de la fête selon la saison de la commune (`pctSaison`, 100 = saison normale) au moment où on l'organise. */
+export function pctFete(pctSaisonCommune: number): number {
+  return pctSaisonCommune > 100 ? FETE_PCT_HAUTE_SAISON : FETE_PCT;
+}
+
+/** On n'accélère que la fin d'un chantier : au plus 2 h restantes, 1 gemme par tranche de 10 min commencée. */
+export const ACCELERATION_MAX_S = 2 * 3_600;
+export const ACCELERATION_PAS_S = 600;
+
+export function prixAcceleration(resteS: number): number {
+  return Math.max(1, Math.ceil(resteS / ACCELERATION_PAS_S));
+}
+
 /** À partir de l'instant `a` (secondes Unix), le joueur gagne `revenuParHeure`. */
 export interface ChangementRevenu {
   a: number;

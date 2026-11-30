@@ -43,7 +43,9 @@
 | `COMMUNITY_INVALID` | 409 | Communauté de communes refusée : pas 4 communes différentes, une déjà regroupée, ou pas un seul bloc ([05](05-equilibrage.md) § 5.14) |
 | `VALIDATION_ERROR` | 400 | Corps de requête invalide |
 | `RATE_LIMITED` | 429 | Trop de requêtes (300/min par joueur, 10/min sur `POST /auth/…`, 60/min sur `/events/track`) |
-| `FEATURE_DISABLED` | 404 | Boutique en V1, connexion Google pas configurée |
+| `SHOP_ITEM_UNAVAILABLE` | 404 / 409 | Objet pas en vente (404), ou pas dans cette monnaie (409) |
+| `SHOP_LIMIT_REACHED` | 409 | Objet déjà acheté autant de fois que permis, ou effet du même genre encore en cours (`details.activeUntil`) |
+| `FEATURE_DISABLED` | 404 | Connexion Google pas configurée, sauvegarde d'une base en mémoire |
 | `ACCOUNT_SUSPENDED` | 403 | Écriture d'un compte suspendu (le message donne la fin et le motif) |
 | `MAINTENANCE` | 503 | Écriture d'un joueur pendant une maintenance (le message de l'équipe suit) |
 | `DISK_FULL` | 507 | Sauvegarde du dashboard refusée : pas assez de place sur le disque |
@@ -68,9 +70,9 @@
 | Méthode | Route | | Corps → Réponse |
 |---|---|---|---|
 | GET | `/map/zones` | | → les 12 zones : code, nom, boîte, zoom conseillé (statique, mis en cache 1 jour) |
-| GET | `/map/territories?bbox=W,S,E,N&zoom=Z` | | → GeoJSON `FeatureCollection` des communes visibles : `insee`, `name`, `state` (`free`, `mine`, `rival`, `takeover`, `shield`), `ownerColor`, `ownerPseudo`, `community` (nom de la communauté de communes ou `null`). Contour `low` (zoom 9–10) ou `high` (≥ 11). Zoom < 9 → 400. Max 3 000 communes. En-tête `ETag` |
+| GET | `/map/territories?bbox=W,S,E,N&zoom=Z` | | → GeoJSON `FeatureCollection` des communes visibles : `insee`, `name`, `state` (`free`, `mine`, `rival`, `takeover`, `shield`), `ownerColor`, `ownerPseudo`, `community` (nom de la communauté de communes ou `null`), `skin` (style porté par le propriétaire, boutique, ou `null`). Contour `low` (zoom 9–10) ou `high` (≥ 11). Zoom < 9 → 400. Max 3 000 communes. En-tête `ETag` |
 | GET | `/map/search?q=...` | | → 10 communes max (FTS5) : `insee`, `name`, `department`, `zone`, centre |
-| GET | `/territories/:insee` | | → fiche : population, profil saisonnier `seasonProfile` (`littoral`, `montagne`, `rural` ou `null`, [05](05-equilibrage.md) § 5.12), communauté de communes `community` (`{ id, name }` ou `null`, § 5.14), équipements par catégorie, V0, valeur totale, revenu/h, emplacements, propriétaire, bâtiments, bouclier, OPA en cours, et les **actions possibles** pour le joueur connecté (`canBuy`, `buyPrice`, `buyReasons[]`, `canSell`, `sellPrice`, `sellReasons[]`, `canTakeover`, `takeoverReasons[]`). Les raisons sont des codes d'erreur : achat `UNAUTHENTICATED` (pas connecté), `TERRITORY_NOT_FREE`, `TERRITORY_LIMIT_REACHED`, `INSUFFICIENT_FUNDS` ; vente `UNAUTHENTICATED`, `FORBIDDEN` (pas à moi), `CAPITAL_IMMUNE`, `TAKEOVER_ALREADY_PENDING` (`sellPrice` seulement sur ma commune) ; OPA : `UNAUTHENTICATED`, puis les raisons du devis ci-dessous. Mêmes règles que les routes d'achat, de vente (`territories/achat-vente.ts`) et d'OPA (`takeovers/conditions.ts`). Code en minuscules accepté (`2a004`) |
+| GET | `/territories/:insee` | | → fiche : population, profil saisonnier `seasonProfile` (`littoral`, `montagne`, `rural` ou `null`, [05](05-equilibrage.md) § 5.12), communauté de communes `community` (`{ id, name }` ou `null`, § 5.14), fête en cours `festival` (`{ until, pct }`, seulement pour son organisateur, sinon `null`), équipements par catégorie, V0, valeur totale, revenu/h, emplacements, propriétaire, bâtiments, bouclier, OPA en cours, et les **actions possibles** pour le joueur connecté (`canBuy`, `buyPrice`, `buyReasons[]`, `canSell`, `sellPrice`, `sellReasons[]`, `canTakeover`, `takeoverReasons[]`). Les raisons sont des codes d'erreur : achat `UNAUTHENTICATED` (pas connecté), `TERRITORY_NOT_FREE`, `TERRITORY_LIMIT_REACHED`, `INSUFFICIENT_FUNDS` ; vente `UNAUTHENTICATED`, `FORBIDDEN` (pas à moi), `CAPITAL_IMMUNE`, `TAKEOVER_ALREADY_PENDING` (`sellPrice` seulement sur ma commune) ; OPA : `UNAUTHENTICATED`, puis les raisons du devis ci-dessous. Mêmes règles que les routes d'achat, de vente (`territories/achat-vente.ts`) et d'OPA (`takeovers/conditions.ts`). Code en minuscules accepté (`2a004`) |
 
 ### Économie : territoires et bâtiments
 
@@ -141,14 +143,19 @@ Tâche `send-mails` (toutes les 5 min, seulement si `BREVO_API_KEY` et `IP_SALT`
 | GET | `/mails/stop?u=<id>&t=<jeton>` | — | Page HTML avec un bouton « Ne plus recevoir ces mails » (ouvrir le lien ne suffit pas : un robot de messagerie ne désinscrit personne). Jeton faux → 400 |
 | POST | `/mails/stop?u=<id>&t=<jeton>` | — | Désinscrit (`users.email_opt_out = 1`) → page HTML. Accepté sans `Origin` : la messagerie l'envoie en un clic (`List-Unsubscribe-Post`). Jeton = HMAC-SHA256 de `IP_SALT` |
 
-### Boutique (V2, renvoie `FEATURE_DISABLED` tant que `FEATURE_SHOP=false`)
+### Boutique ([05](05-equilibrage.md) § 5.8)
+
+Fermée tant qu'aucun objet n'est en vente (`shop_items.is_active = 1`) : la liste est vide et l'achat répond `SHOP_ITEM_UNAVAILABLE`.
 
 | Méthode | Route | | |
 |---|---|---|---|
-| GET | `/shop/items` | | catalogue actif |
-| POST | `/shop/purchase` | 🔒💰 | `{ sku, currency: 'gems' \| 'cash' }` |
-| POST | `/payments/checkout` | 🔒 | crée une session Stripe |
-| POST | `/payments/stripe/webhook` | | signé par Stripe ; crédite les gemmes |
+| GET | `/shop/items` | | → `{ items: [{ sku, name, kind, priceGems, priceCash, durationSeconds, maxPerUser, owned, activeUntil, skin, equipped }] }` : les objets en vente ; `owned` (achats déjà faits) et `activeUntil` (fin d'un boost en cours) seulement si connecté, sinon 0 et `null` |
+| POST | `/shop/purchase` | 🔒💰 | `{ sku, currency: 'gems' \| 'cash' }` → `{ item, wallet }`. Encaisse d'abord, paie (`wallet.apply`, raison `shop_purchase`, réf. `user_item`), puis applique l'effet : 2ᵉ file (`users.build_queue_slots`), emplacement (`users.extra_territory_slots`, limite recalculée), boost (24 h, lu dans le calendrier du joueur). Erreurs : `SHOP_ITEM_UNAVAILABLE`, `SHOP_LIMIT_REACHED`, `INSUFFICIENT_FUNDS` (avec `details.missing` et `details.currency`) |
+| POST | `/shop/equip` | 🔒 | `{ sku }` (ou `{ sku: null }` pour aucun) → `{ items }`. Porte un de mes styles sur la carte (`user_items.is_equipped`) : un seul à la fois, vu par tous dans `/map/territories`. Un style acheté est porté tout de suite. Marche même boutique fermée. Erreur : `SHOP_ITEM_UNAVAILABLE` (style pas à moi) |
+| POST | `/shop/festival` | 🔒💰 | `{ insee }` → `{ wallet }`. Fête dans une de mes communes : 15 gemmes, +30 % de revenu (+45 % en haute saison) pendant 24 h (`territory_festivals`, réf. `territory_festival`). Erreurs : `SHOP_ITEM_UNAVAILABLE` (boutique fermée), `TERRITORY_NOT_FOUND`, `FORBIDDEN` (pas à moi), `SHOP_LIMIT_REACHED` (fête en cours, `details.activeUntil`), `INSUFFICIENT_FUNDS` |
+| POST | `/shop/speedup` | 🔒💰 | `{ buildingId }` → `{ wallet }`. Finit tout de suite un de mes chantiers s'il reste **2 h au plus** : 1 gemme par tranche de 10 min commencée (réf. `building`). Erreurs : `SHOP_ITEM_UNAVAILABLE`, `NO_WORKS_IN_PROGRESS`, `SHOP_LIMIT_REACHED` (plus de 2 h, `details.availableAt`), `INSUFFICIENT_FUNDS` |
+| POST | `/payments/checkout` | 🔒 | (plus tard) crée une session Stripe |
+| POST | `/payments/stripe/webhook` | | (plus tard) signé par Stripe ; crédite les gemmes |
 
 ### Administration
 
@@ -178,6 +185,8 @@ Tâche `send-mails` (toutes les 5 min, seulement si `BREVO_API_KEY` et `IP_SALT`
 | PATCH | `/admin/reports/:id` | 🛡️ équipe | `{ status, note \| null }` : la note reste dans l'équipe. Passer à `resolved` ou `rejected` (la première fois) envoie au joueur le message `report_closed` |
 | GET | `/admin/live-config` | 🛡️ équipe | → `{ base, effective, versions[], events[] }` : réglages permanents, réglages du moment (événements compris), 20 derniers changements (`{ id, price, income, building, reason, startsAt, by }`), 30 derniers événements (`{ id, title, …, startsAt, endsAt, cancelledAt, status: upcoming \| active \| ended \| cancelled, by }`) |
 | PUT | `/admin/live-config` | 🛡️ admin | `{ price, income, building: 25..400, reason }` : nouveaux réglages permanents en %, dès maintenant (docs/05 § 5.10). Audit `config.update` |
+| GET | `/admin/shop` | 🛡️ équipe | → `{ items: [{ sku, name, kind, priceGems, priceCash, isActive, sold, gemsSpent, cashSpent }], festivals: { count, gems }, speedups: { count, gems } }` : tous les objets de `shop_items` (en vente ou non) et ce qu'ils ont rapporté |
+| PATCH | `/admin/shop/:sku` | 🛡️ admin | `{ isActive?, priceGems?, priceCash? }` (prix `null` = pas vendu dans cette monnaie, au moins un prix) : met en vente ou retire, change un prix sans redéployer. Audit `shop.item` |
 | POST | `/admin/events` | 🛡️ admin | `{ title (3 à 80), price, income, building: 25..400, startsAt?, hours: 1..720 }` : événement daté ; un début absent ou passé part de maintenant, au plus tard dans 90 jours (sinon 400). Fin automatique. Audit `event.create` |
 | POST | `/admin/events/:id/cancel` | 🛡️ admin | arrête un événement à venir ou en cours (`cancelled_at` = maintenant) ; 409 s'il est déjà fini ou annulé. Audit `event.cancel` |
 | GET | `/admin/cheat-alerts` | 🛡️ équipe | → `{ alerts[] }` recalculées à chaque lecture, non classées d'abord : `{ key, rule, players[], count, currency, at, review }`. Règles : `shared_ip` (même IP hachée pour 2 comptes ou plus, 30 j), `balance_jump` (argent apparu hors du registre : solde avant un mouvement ≠ solde laissé par le précédent, ou solde du compte ≠ dernier mouvement, 7 j), `repeat_takeovers` (3 OPA ou plus entre les deux mêmes joueurs, dans un sens ou l'autre, 7 j) |

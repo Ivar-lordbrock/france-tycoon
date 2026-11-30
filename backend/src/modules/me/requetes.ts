@@ -60,7 +60,7 @@ export function creerLecteurMoi(db: Base) {
     return {
       user,
       wallet: { cash, gems },
-      incomePerHour: revenuDuJoueur(territoires, maintenant, reglages(maintenant).income),
+      incomePerHour: revenuDuJoueur(territoires, maintenant, reglages(maintenant, userId).income),
       territories: {
         owned: territoires.length,
         places: placesOccupees(territoires.length, communities),

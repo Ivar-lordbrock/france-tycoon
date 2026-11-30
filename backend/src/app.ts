@@ -5,6 +5,7 @@ import { brancherGestionErreurs } from './erreurs.ts';
 import { routesAdmin } from './modules/admin/routes.ts';
 import { brancherSessions } from './modules/auth/requete.ts';
 import { type OptionsAuth, routesAuth } from './modules/auth/routes.ts';
+import { routesBoutique } from './modules/boutique/routes.ts';
 import { routesBatiments, routesCatalogueBatiments } from './modules/buildings/routes.ts';
 import { routesSuivi } from './modules/evenements/suivi.ts';
 import { routesClassement, routesJoueurs } from './modules/leaderboard/routes.ts';
@@ -79,6 +80,7 @@ export function construireApp({
   app.register(routesCarte, { prefix: '/api/v1/map' });
   app.register(routesJoueurs, { prefix: '/api/v1/players' });
   app.register(routesFeuilleDeRoute, { prefix: '/api/v1/roadmap' });
+  app.register(routesBoutique, { prefix: '/api/v1/shop' });
   app.register(routesSite, { prefix: '/api/v1' });
   app.register(routesTerritoires, { prefix: '/api/v1/territories' });
   app.register(routesOpa, { prefix: '/api/v1/takeovers' });

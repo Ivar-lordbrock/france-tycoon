@@ -35,6 +35,7 @@ export function Tutoriel() {
     fiche_commune: selection !== null,
     quetes: quetes !== undefined,
     communautes: volet === 'communes',
+    boutique: volet === 'boutique',
   };
   const fait = etape !== null && agi[etape.key as keyof typeof agi] === true;
   const envoyee = useRef<string | null>(null);

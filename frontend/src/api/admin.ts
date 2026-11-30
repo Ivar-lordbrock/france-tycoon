@@ -1,6 +1,7 @@
 import type {
   AdminMoiReponse,
   AlertesReponse,
+  BoutiqueAdminReponse,
   CadeauCorps,
   CadeauReponse,
   EtatSite,
@@ -117,6 +118,14 @@ export function useReglagesAdmin() {
   return useQuery({
     queryKey: ['admin', 'reglages'],
     queryFn: ({ signal }) => lireJson<ReglagesAdminReponse>('/api/v1/admin/live-config', signal),
+  });
+}
+
+/** Boutique : ventes, en vente ou non, prix (GET /admin/shop). Relue après chaque action. */
+export function useBoutiqueAdmin() {
+  return useQuery({
+    queryKey: ['admin', 'boutique'],
+    queryFn: ({ signal }) => lireJson<BoutiqueAdminReponse>('/api/v1/admin/shop', signal),
   });
 }
 
