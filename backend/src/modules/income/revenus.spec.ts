@@ -16,7 +16,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Base } from '../../db/connexion.ts';
 import { appDeTest, baseDeTest, connecter } from '../../outils-test/base.ts';
 import { insererCommunes } from '../../outils-test/communes.ts';
-import { creerEncaisseur, cumulDepuis, revenuDuJoueur, type TerritoireRevenu } from './revenus.ts';
+import { creerEncaisseur, cumulDepuis, revenuDuJoueur, SAISONS_ACTIVES, type TerritoireRevenu } from './revenus.ts';
 
 // Revenus passifs en temps simulé (docs/05-equilibrage.md, 5.3).
 // Village 01001 : V0 = 21 800 → sol 218 ₮/h ; Résidence niveau 1 : 295 ₮/h, niveau 2 : 502 ₮/h.
@@ -284,8 +284,9 @@ describe('saisons (5.12)', () => {
   const sansProfil: TerritoireRevenu = { baseValue: 21_800, batiments: [] };
   const LITTORAL_ETE = 327; // arrondi( 218 × 150 % )
 
-  it('coupées pendant la bêta : aucun revenu ne change', () => {
-    expect(EFFETS_SAISONS_ACTIFS).toBe(false);
+  it('allumées dans le jeu ; coupées dans les tests (FT_SAISONS=off) : aucun revenu ne change', () => {
+    expect(EFFETS_SAISONS_ACTIFS).toBe(true);
+    expect(SAISONS_ACTIVES).toBe(false);
     expect(revenuDuJoueur([littoral], lundiEte + h)).toBe(SOL);
     // Le cumul compte des ₮·s par heure (Σ R × Δt en secondes).
     expect(cumulDepuis([littoral], lundiEte - 12 * h, lundiEte + 12 * h)).toBe(SOL * 24 * h);
@@ -318,7 +319,7 @@ describe('aléas climatiques (5.13)', () => {
   const grandeVille: TerritoireRevenu = { baseValue: 21_800, batiments: [], population: 150_000 };
   const village: TerritoireRevenu = { baseValue: 21_800, batiments: [], profil: 'rural', population: 300 };
 
-  it('coupés pendant la bêta, comme les saisons', () => {
+  it('coupés avec les saisons (FT_SAISONS=off)', () => {
     const { debut } = premierAlea('canicule');
     expect(revenuDuJoueur([littoral, grandeVille], debut + h)).toBe(2 * SOL);
   });

@@ -38,8 +38,10 @@ test('un nouveau joueur se connecte et achète une commune', async ({ page }) =>
   // Onglet Quêtes : l'appel à projets de la semaine, au-dessus des quêtes du jour.
   // (Dans cet essai : une nouvelle connexion buterait sur la limite par minute des autres essais.)
   await page.getByRole('button', { name: /^Quêtes/ }).click();
-  const projet = page.getByRole('region', { name: 'Quêtes du jour' }).getByRole('region');
-  await expect(projet).toContainText('Appel à projets de l’État');
+  const quetes = page.getByRole('region', { name: 'Quêtes du jour' });
+  await expect(quetes.getByRole('region').filter({ hasText: 'Saison jusqu’à lundi' })).toContainText('Revenus : ');
+  const projet = quetes.getByRole('region').filter({ hasText: 'Appel à projets de l’État' });
+  await expect(projet).toBeVisible();
   await expect(projet.getByText(/^Fin dans /)).toBeVisible();
   await page.screenshot({ path: 'test-results/appel-a-projets.png' });
 });

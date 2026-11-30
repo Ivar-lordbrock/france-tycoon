@@ -634,10 +634,11 @@ export const BONUS_SAISON: Record<ProfilSaison, Partial<Record<Saison, number>>>
 };
 
 /**
- * Coupé pendant la bêta (choix de l'utilisateur, 26/11/2026) : les saisons tournent et se voient
- * dans le dashboard, mais ne changent aucun revenu. Passer à `true` pour activer les bonus et malus.
+ * Saisons et aléas allumés le 30/11/2026 (coupés pendant la bêta depuis le 26/11).
+ * `false` : ils tournent et se voient dans le dashboard, sans changer aucun revenu.
+ * Le serveur peut aussi les couper sans nouvelle version : `FT_SAISONS=off` (backend, `SAISONS_ACTIVES`).
  */
-export const EFFETS_SAISONS_ACTIFS: boolean = false;
+export const EFFETS_SAISONS_ACTIFS: boolean = true;
 
 /** La saison d'une semaine (son lundi `AAAA-MM-JJ`) : printemps, été, automne, hiver, puis on recommence. */
 export function saisonDeLaSemaine(semaine: string): Saison {

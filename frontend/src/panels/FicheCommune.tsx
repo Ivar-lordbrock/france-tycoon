@@ -5,11 +5,21 @@ import { type KeyboardEvent as ToucheReact, useEffect, useMemo } from 'react';
 import { useFiche, useMoi } from '../api/compte.ts';
 import { suivre } from '../api/quetes.ts';
 import { type OngletFiche, useCarte } from '../etat/carte.ts';
+import { useMaintenant } from '../etat/horloge.ts';
 import { BoutonFermer } from '../hud/Dock.tsx';
 import { clair } from '../map/style.ts';
 import { ActionsFiche } from './ActionsFiche.tsx';
 import { ActionsOpa } from './ActionsOpa.tsx';
-import { entier, lieu, phraseEquipements, phrasePlaces, proprietaire, raisonAchat, tycoons } from './fiche-texte.ts';
+import {
+  entier,
+  lieu,
+  phraseEquipements,
+  phrasePlaces,
+  phraseSaison,
+  proprietaire,
+  raisonAchat,
+  tycoons,
+} from './fiche-texte.ts';
 import { OngletBatiments } from './OngletBatiments.tsx';
 import { silhouette } from './silhouette.ts';
 import { estAMoi } from './territoires-texte.ts';
@@ -104,6 +114,7 @@ export function FicheCommune() {
           <p className="mt-1 text-sm text-ardoise">
             {lieu(fiche)}, {entier(fiche.population)} habitant{fiche.population > 1 ? 's' : ''}
           </p>
+          <SaisonFiche fiche={fiche} />
         </div>
         {fermer}
       </header>
@@ -276,4 +287,10 @@ function Onglets({
       ))}
     </div>
   );
+}
+
+/** Profil saisonnier et effet de la semaine (saison, aléa) ; se remet à jour à minuit. */
+function SaisonFiche({ fiche }: { fiche: Parameters<typeof phraseSaison>[0] }) {
+  const phrase = phraseSaison(fiche, useMaintenant(60_000));
+  return phrase && <p className="mt-0.5 text-sm text-ardoise">{phrase}</p>;
 }

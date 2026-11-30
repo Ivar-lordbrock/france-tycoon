@@ -1,6 +1,15 @@
 import type { FicheCommune, MoiReponse } from '@france-tycoon/shared';
 import { describe, expect, it } from 'vitest';
-import { lieu, phraseEquipements, phrasePlaces, proprietaire, raisonAchat, tycoons } from './fiche-texte.ts';
+import {
+  lieu,
+  phraseEquipements,
+  phrasePlaces,
+  phraseSaison,
+  proprietaire,
+  raisonAchat,
+  saisonDuMoment,
+  tycoons,
+} from './fiche-texte.ts';
 
 const fiche = {
   insee: '01001',
@@ -70,5 +79,33 @@ describe('textes de la fiche commune', () => {
     expect(raisonAchat('INSUFFICIENT_FUNDS', fiche, moi)).toMatch(/^Il te manque 1\s800 ₮\.$/);
     expect(raisonAchat('TERRITORY_LIMIT_REACHED', fiche, moi)).toBe('Tu as déjà 3 territoires sur 3.');
     expect(raisonAchat('TERRITORY_NOT_FREE', fiche, moi)).toBeNull();
+  });
+});
+
+describe('saisons et aléas pour le joueur', () => {
+  const ETE_SANS_ALEA = 1_796_040_000; // lundi 30/11/2026
+  const LUNDI_AVANT_FROID = 1_806_926_400; // lundi 5/04/2027, hiver, vague de froid mercredi et jeudi
+  const PENDANT_FROID = 1_807_050_000;
+  const PENDANT_CANICULE = 1_803_600_000; // semaine du 22/02/2027
+
+  it('donne profil, saison, aléa et effet sur la fiche', () => {
+    expect(phraseSaison({ seasonProfile: 'montagne', population: 500 }, PENDANT_FROID)).toBe(
+      'Montagne · Hiver, vague de froid : +75 % de revenus',
+    );
+    expect(phraseSaison({ seasonProfile: null, population: 200_000 }, PENDANT_CANICULE)).toBe(
+      'Ville · Été, canicule : −20 % de revenus',
+    );
+    expect(phraseSaison({ seasonProfile: null, population: 500 }, ETE_SANS_ALEA)).toBe('Ville · Été : revenus normaux');
+    expect(phraseSaison({ seasonProfile: 'littoral', population: 500 }, ETE_SANS_ALEA, false)).toBeNull();
+  });
+
+  it('résume la semaine : effets par profil et aléa à venir', () => {
+    expect(saisonDuMoment(ETE_SANS_ALEA)).toEqual({ saison: 'Été', effets: 'Littoral +50 %', alea: null });
+    expect(saisonDuMoment(LUNDI_AVANT_FROID)).toEqual({
+      saison: 'Hiver',
+      effets: 'Littoral −10 %, Montagne +50 %',
+      alea: 'Vague de froid du mercredi 7 avril au jeudi 8 avril : Montagne +25 %, Autres −5 %',
+    });
+    expect(saisonDuMoment(ETE_SANS_ALEA, false)).toBeNull();
   });
 });

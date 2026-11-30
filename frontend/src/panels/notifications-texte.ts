@@ -109,6 +109,8 @@ export function phraseNotification(n: NotificationJeu): string {
       return n.payload.status === 'resolved'
         ? `Ton signalement « ${n.payload.excerpt} » est réglé. Merci !`
         : `Ton signalement « ${n.payload.excerpt} » a été lu, sans suite pour l’instant. Merci !`;
+    case 'announcement':
+      return `Annonce de l’équipe Kadastr : ${n.payload.message}`;
   }
 }
 

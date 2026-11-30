@@ -1,9 +1,21 @@
 import {
+  aleaDeLaSemaine,
+  aleaEnCours,
+  BONUS_SAISON,
+  bonusAlea,
   type CategorieInfra,
+  type CibleAlea,
   type CodeErreur,
+  EFFETS_SAISONS_ACTIFS,
   type FicheCommune,
   type MoiReponse,
+  NOMS_SAISONS,
   NOMS_ZONES,
+  PROFILS_SAISON,
+  type ProfilSaison,
+  pctSaison,
+  saisonDeLaSemaine,
+  semaineParis,
 } from '@france-tycoon/shared';
 
 const nombre = new Intl.NumberFormat('fr-FR');
@@ -51,6 +63,28 @@ export function lieu(fiche: Pick<FicheCommune, 'zone' | 'department'>): string {
   return fiche.zone === 'MET' ? `Département ${fiche.department}` : NOMS_ZONES[fiche.zone];
 }
 
+export const NOMS_PROFILS: Record<ProfilSaison, string> = {
+  littoral: 'Littoral',
+  montagne: 'Montagne',
+  rural: 'Rural',
+};
+
+/** « Littoral · Été, canicule : +75 % de revenus » (saison et aléa du moment, 5.12-5.13) ; `null` si coupés. */
+export function phraseSaison(
+  fiche: Pick<FicheCommune, 'seasonProfile' | 'population'>,
+  maintenant: number,
+  actifs = EFFETS_SAISONS_ACTIFS,
+): string | null {
+  if (!actifs) return null;
+  const saison = saisonDeLaSemaine(semaineParis(maintenant));
+  const alea = aleaEnCours(maintenant);
+  const { seasonProfile: profil, population } = fiche;
+  const pct = pctSaison(profil, saison) + (alea ? bonusAlea(alea, profil, population) : 0) - 100;
+  const quand = alea ? `${NOMS_SAISONS[saison]}, ${alea.name.toLowerCase()}` : NOMS_SAISONS[saison];
+  const effet = pct === 0 ? 'revenus normaux' : `${pct > 0 ? '+' : '−'}${Math.abs(pct)} % de revenus`;
+  return `${profil ? NOMS_PROFILS[profil] : 'Ville'} · ${quand} : ${effet}`;
+}
+
 const heure = (secondes: number) =>
   new Date(secondes * 1000).toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
 
@@ -91,4 +125,36 @@ export function raisonAchat(code: CodeErreur, fiche: FicheCommune, moi: MoiRepon
     default:
       return 'Achat impossible pour le moment.';
   }
+}
+
+const NOMS_CIBLES: Record<CibleAlea, string> = { ...NOMS_PROFILS, grande_ville: 'Grandes villes', autres: 'Autres' };
+const pourcent = (n: number) => `${n > 0 ? '+' : '−'}${Math.abs(n)} %`;
+const jourParis = (secondes: number) =>
+  new Date(secondes * 1000).toLocaleString('fr-FR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'Europe/Paris',
+  });
+
+/** La saison de la semaine pour le joueur : effets par profil, aléa en cours ou à venir ; `null` si coupées. */
+export function saisonDuMoment(
+  maintenant: number,
+  actifs = EFFETS_SAISONS_ACTIFS,
+): { saison: string; effets: string; alea: string | null } | null {
+  if (!actifs) return null;
+  const semaine = semaineParis(maintenant);
+  const saison = saisonDeLaSemaine(semaine);
+  const effets = PROFILS_SAISON.flatMap((p) => {
+    const b = BONUS_SAISON[p][saison];
+    return b ? [`${NOMS_PROFILS[p]} ${pourcent(b)}`] : [];
+  });
+  const a = aleaDeLaSemaine(semaine);
+  const alea =
+    a && maintenant < a.fin
+      ? `${a.alea.name} du ${jourParis(a.debut)} au ${jourParis(a.fin - 1)} : ${Object.entries(a.alea.bonus)
+          .map(([cible, b]) => `${NOMS_CIBLES[cible as CibleAlea]} ${pourcent(b)}`)
+          .join(', ')}`
+      : null;
+  return { saison: NOMS_SAISONS[saison], effets: effets.join(', ') || 'Aucun effet', alea };
 }

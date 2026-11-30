@@ -99,6 +99,9 @@ describe('centre de notifications', () => {
     expect(
       phraseNotification({ ...message, kind: 'inactivity_warning', payload: { releaseAt: maintenant + 3 * 86_400 } }),
     ).toMatch(/^Longue absence : tes communes seront libérées le .+ si tu ne joues pas d’ici là\.$/);
+    const annonce = { ...message, kind: 'announcement' as const, payload: { message: 'Les saisons sont lancées !' } };
+    expect(phraseNotification(annonce)).toBe('Annonce de l’équipe Kadastr : Les saisons sont lancées !');
+    expect(communeDe(annonce)).toBeNull();
   });
 });
 

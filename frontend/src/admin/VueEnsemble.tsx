@@ -116,7 +116,9 @@ export function VueEnsemble() {
               'Aucun'
             )}
           </Chiffre>
-          <Chiffre libelle="Bonus et malus de revenus">{season.effectsActive ? 'Actifs' : 'Coupés (bêta)'}</Chiffre>
+          <Chiffre libelle="Bonus et malus de revenus">
+            {season.effectsActive ? 'Actifs' : 'Coupés (FT_SAISONS=off)'}
+          </Chiffre>
           <Chiffre libelle="Communes : littoral · montagne · rural">
             {entier(season.profiles.littoral)} · {entier(season.profiles.montagne)} · {entier(season.profiles.rural)}
           </Chiffre>
