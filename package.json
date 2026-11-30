@@ -23,7 +23,8 @@
     "lint:fix": "biome check --write .",
     "import:communes": "node scripts/import/communes.ts",
     "import:bpe": "node scripts/import/bpe.ts",
-    "import:osm": "node scripts/import/osm.ts"
+    "import:osm": "node scripts/import/osm.ts",
+    "import:voisins": "node scripts/import/voisins.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.8",
