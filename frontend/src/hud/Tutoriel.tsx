@@ -23,6 +23,7 @@ export function Tutoriel() {
   const zoom = useCarte((e) => e.vue?.zoom ?? 0);
   const zone = useCarte((e) => e.vueActive);
   const selection = useCarte((e) => e.selection);
+  const volet = useCarte((e) => e.volet);
   // Sans requête : se remplit quand le volet « Quêtes du jour » les charge.
   const { data: quetes } = useQuetes(false);
   const etape = moi ? etapeEnCours(data) : null;
@@ -33,6 +34,7 @@ export function Tutoriel() {
     selecteur_zones: zone !== 'MET',
     fiche_commune: selection !== null,
     quetes: quetes !== undefined,
+    communautes: volet === 'communes',
   };
   const fait = etape !== null && agi[etape.key as keyof typeof agi] === true;
   const envoyee = useRef<string | null>(null);
@@ -74,8 +76,9 @@ export function Tutoriel() {
       <section aria-label="Tutoriel" className="panneau pointer-events-auto w-full max-w-md self-center p-4">
         <h2 className="font-bold">Tutoriel terminé, bravo !</h2>
         <p className="mt-1 text-sm">
-          Prochain objectif : ta deuxième commune. Construis pour faire monter ton revenu, et reviens chaque jour pour
-          les quêtes.
+          {(moi?.territories.owned ?? 0) < 2
+            ? 'Prochain objectif : ta deuxième commune. Construis pour faire monter ton revenu, et reviens chaque jour pour les quêtes.'
+            : 'Prochain objectif : 4 communes qui se touchent, pour ta première communauté. Reviens chaque jour pour les quêtes.'}
         </p>
         <div className="mt-3 flex justify-end">
           <button

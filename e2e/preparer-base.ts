@@ -13,13 +13,14 @@ appliquerMigrations(db);
 insererCommunes(db, [
   { insee: '42901', nom: 'Testville', population: 2000 },
   { insee: '42902', nom: 'Essaibourg', carre: [4.4, 45.4, 0.1] },
-  // Un carré 2 × 2 de communes voisines, pour la communauté de communes (e2e/communautes.e2e.ts).
+  // Un carré 2 × 2 de communes voisines, et Testville collée à Bloc-Un : communauté de communes (e2e/achat.e2e.ts).
   { insee: '42911', nom: 'Bloc-Un', population: 5000, carre: [4.0, 45.0, 0.1] },
   { insee: '42912', nom: 'Bloc-Deux', carre: [4.1, 45.0, 0.1] },
   { insee: '42913', nom: 'Bloc-Trois', carre: [4.0, 45.1, 0.1] },
   { insee: '42914', nom: 'Bloc-Quatre', carre: [4.1, 45.1, 0.1] },
 ]);
 relier(db, [
+  ['42901', '42911'],
   ['42911', '42912'],
   ['42911', '42913'],
   ['42912', '42914'],

@@ -48,7 +48,7 @@ describe('exécuteur de migrations', () => {
       '020_saisons_actives.sql',
       '021_communes_voisines.sql',
       '022_communautes.sql',
-      '023_annonce_communautes.sql',
+      '023_tuto_communautes.sql',
     ]);
     expect(versionDuSchema(db)).toBe('023');
     expect(db.prepare('SELECT count(*) FROM building_types').pluck().get()).toBe(7);
@@ -76,7 +76,7 @@ describe('exécuteur de migrations', () => {
       { version: '020', name: '020_saisons_actives.sql', l: 64 },
       { version: '021', name: '021_communes_voisines.sql', l: 64 },
       { version: '022', name: '022_communautes.sql', l: 64 },
-      { version: '023', name: '023_annonce_communautes.sql', l: 64 },
+      { version: '023', name: '023_tuto_communautes.sql', l: 64 },
     ]);
   });
 
@@ -160,19 +160,43 @@ describe('exécuteur de migrations', () => {
     expect(JSON.parse(annonces[0]?.payload ?? '{}').message).toMatch(/^Les saisons sont lancées/);
   });
 
-  it('023 annonce les communautés de communes à chaque joueur, sauf les comptes supprimés', () => {
+  it('023 reprend le tutoriel des anciens joueurs aux 3 nouveautés et leur annonce les communautés', () => {
     const avant023 = lireMigrations().filter((m) => m.name < '023');
     const db = ouvrirBase(':memory:');
     appliquerMigrations(db, dossierMigrations(Object.fromEntries(avant023.map((m) => [m.name, m.sql]))));
-    db.exec(`INSERT INTO users (google_id, email, pseudo, status) VALUES
-      ('g1', 'a@exemple.fr', 'Alice', 'active'), ('g2', 'b@exemple.fr', 'Bob', 'deleted')`);
+    // Alice a fini le tutoriel, Bruno l'a passé, Chloé en est à l'étape 2, Denis a supprimé son compte.
+    db.exec(`INSERT INTO users (google_id, email, pseudo, status, tutorial_completed_at, tutorial_skipped) VALUES
+      ('g1', 'a@exemple.fr', 'Alice', 'active', 100, 0), ('g2', 'b@exemple.fr', 'Bruno', 'active', NULL, 1),
+      ('g3', 'c@exemple.fr', 'Chloé', 'active', NULL, 0), ('g4', 'd@exemple.fr', 'Denis', 'deleted', 100, 0)`);
+    db.exec(`INSERT INTO user_tutorial_steps (user_id, tutorial_id)
+      SELECT 1, id FROM tutorials UNION ALL SELECT 3, id FROM tutorials WHERE position = 1`);
 
     appliquerMigrations(db);
+
+    expect(db.prepare('SELECT step_key FROM tutorials WHERE position > 10 ORDER BY position').pluck().all()).toEqual([
+      'saisons',
+      'communautes',
+      'regrouper',
+    ]);
+    const joueurs = db
+      .prepare(`SELECT pseudo, tutorial_completed_at AS fini, tutorial_skipped AS passe,
+        (SELECT count(*) FROM user_tutorial_steps AS s WHERE s.user_id = u.id) AS faites FROM users AS u ORDER BY id`)
+      .all();
+    expect(joueurs).toEqual([
+      { pseudo: 'Alice', fini: null, passe: 0, faites: 10 },
+      { pseudo: 'Bruno', fini: null, passe: 0, faites: 10 },
+      { pseudo: 'Chloé', fini: null, passe: 0, faites: 1 },
+      { pseudo: 'Denis', fini: 100, passe: 0, faites: 0 },
+    ]);
+    // Bruno a passé le tutoriel : ses anciennes étapes ne lui rapportent rien.
+    expect(db.prepare("SELECT count(*) FROM wallet_transactions WHERE reason = 'tutorial_reward'").pluck().get()).toBe(
+      0,
+    );
 
     const annonces = db
       .prepare("SELECT user_id AS u, payload FROM notifications WHERE kind = 'announcement'")
       .all() as { u: number; payload: string }[];
-    expect(annonces.map((a) => a.u)).toEqual([1]);
+    expect(annonces.map((a) => a.u)).toEqual([1, 2, 3]);
     expect(JSON.parse(annonces[0]?.payload ?? '{}').message).toMatch(/^Nouveau : les communautés de communes/);
   });
 

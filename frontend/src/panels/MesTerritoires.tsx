@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
 import { messageErreur } from '../api/client.ts';
 import { useCreerCommunaute, useDissoudreCommunaute, useMesTerritoires } from '../api/territoires.ts';
+import { etapeEnCours, useFaireEtape, useTutoriel } from '../api/tutoriel.ts';
 import { useMaintenant } from '../etat/horloge.ts';
 import { allerALaCommune } from './aller-a-la-commune.ts';
 import { boutonPrincipal, boutonSecondaire } from './Confirmer.tsx';
@@ -22,6 +23,13 @@ export function MesTerritoires({ id, onChoisi }: { id: string; onChoisi: () => v
   const [aDissoudre, setADissoudre] = useState<number | null>(null);
   const creer = useCreerCommunaute();
   const dissoudre = useDissoudreCommunaute();
+  // Tutoriel (lu dans le cache, sans requête) : toucher « Regrouper » valide l'étape qui le montre.
+  const { data: tutoriel } = useTutoriel(false);
+  const faireEtape = useFaireEtape();
+  const regrouper = () => {
+    setChoix([]);
+    if (etapeEnCours(tutoriel)?.key === 'regrouper') faireEtape.mutate('regrouper');
+  };
 
   const choisir = (t: MonTerritoire) => {
     onChoisi();
@@ -139,7 +147,12 @@ export function MesTerritoires({ id, onChoisi }: { id: string; onChoisi: () => v
         )}
         {libres >= COMMUNES_PAR_COMMUNAUTE && (
           <div className="px-3 pt-2">
-            <button type="button" className={`${boutonSecondaire} w-full`} onClick={() => setChoix([])}>
+            <button
+              type="button"
+              data-tuto="regroup-button"
+              className={`${boutonSecondaire} w-full`}
+              onClick={regrouper}
+            >
               Regrouper {COMMUNES_PAR_COMMUNAUTE} communes voisines
             </button>
           </div>

@@ -1,6 +1,15 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 const chiffres = (texte: string | null) => Number((texte ?? '').replace(/\D/g, ''));
+
+async function acheter(page: Page, nom: string) {
+  await page.getByRole('combobox', { name: 'Rechercher une commune' }).fill(nom);
+  await page.getByRole('option', { name: new RegExp(nom) }).click();
+  await expect(page.getByRole('heading', { name: nom })).toBeVisible();
+  await page.getByRole('button', { name: /^Acheter pour / }).click();
+  await page.getByRole('button', { name: 'Acheter', exact: true }).click();
+  await expect(page.getByText(`${nom} est à toi`)).toBeVisible();
+}
 
 test('un nouveau joueur se connecte et achète une commune', async ({ page }) => {
   // Rien vers internet (fond de carte, Google) : l'essai ne dépend que du jeu.
@@ -44,4 +53,24 @@ test('un nouveau joueur se connecte et achète une commune', async ({ page }) =>
   await expect(projet).toBeVisible();
   await expect(projet.getByText(/^Fin dans /)).toBeVisible();
   await page.screenshot({ path: 'test-results/appel-a-projets.png' });
+
+  // Communauté de communes (docs/05, 5.14) : Testville et 3 voisines prennent 2 places au lieu de 4.
+  for (const nom of ['Bloc-Un', 'Bloc-Deux', 'Bloc-Trois']) await acheter(page, nom);
+  const communes = page.getByRole('navigation', { name: 'Menu du jeu' }).getByRole('button', { name: /^Communes/ });
+  await communes.click();
+  await expect(page.getByText('4 / 4 territoires')).toBeVisible();
+  await page.getByRole('button', { name: 'Regrouper 4 communes voisines' }).click();
+  const creer = page.getByRole('button', { name: 'Créer la communauté' });
+  for (const nom of ['Testville', 'Bloc-Un', 'Bloc-Deux']) await page.getByRole('checkbox', { name: nom }).check();
+  await expect(creer).toBeDisabled();
+  await page.getByRole('checkbox', { name: 'Bloc-Trois' }).check();
+  await expect(page.getByText('Elles prendront 2 places au lieu de 4.')).toBeVisible();
+  await creer.click();
+  await expect(page.getByText('4 communes · 2 / 4 places')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Dissoudre' })).toBeVisible();
+
+  // Les 2 places rendues servent : une 5ᵉ commune s'achète.
+  await acheter(page, 'Bloc-Quatre');
+  await communes.click();
+  await expect(page.getByText('5 communes · 3 / 4 places')).toBeVisible();
 });

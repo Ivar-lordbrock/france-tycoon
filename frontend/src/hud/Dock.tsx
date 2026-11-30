@@ -25,8 +25,8 @@ interface Onglet {
 }
 
 const ONGLETS: Onglet[] = [
-  { cle: 'communes', libelle: 'Communes', icone: 'hexagone' },
-  { cle: 'quetes', libelle: 'Quêtes', icone: 'drapeau', tuto: 'quests-button' },
+  { cle: 'communes', libelle: 'Communes', icone: 'hexagone', tuto: 'communes-button' },
+  { cle: 'quetes', libelle: 'Quêtes', icone: 'drapeau', tuto: 'quests-button saison' },
   { cle: 'messages', libelle: 'Messages', icone: 'cloche' },
   { cle: 'classement', libelle: 'Classement', icone: 'coupe', tuto: 'leaderboard-button' },
   { cle: 'zones', libelle: 'Zones', icone: 'globe', tuto: 'zone-selector', telephone: true },
