@@ -73,4 +73,10 @@ test('un nouveau joueur se connecte et achète une commune', async ({ page }) =>
   await acheter(page, 'Bloc-Quatre');
   await communes.click();
   await expect(page.getByText('5 communes · 3 / 4 places')).toBeVisible();
+
+  // Le nom de mes communes est écrit sur la carte.
+  await communes.click();
+  await expect(page.locator('.nom-commune', { hasText: 'Bloc-Quatre' })).toBeVisible();
+  await expect(page.locator('.nom-commune', { hasText: 'Testville' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/noms-communes.png' });
 });

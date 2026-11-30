@@ -123,6 +123,12 @@ export function Communes({ actif }: { actif: boolean }) {
     for (const { detail, commune } of plan.ajouter) {
       const calque = L.GeoJSON.geometryToLayer(commune, { pane: PANNEAU }) as L.Polygon;
       calque.feature = commune;
+      // Le nom de mes communes reste écrit sur la carte (textContent : jamais de HTML).
+      if (commune.properties.state === 'mine') {
+        const nom = document.createElement('span');
+        nom.textContent = commune.properties.name;
+        calque.bindTooltip(nom, { permanent: true, direction: 'center', className: 'nom-commune' });
+      }
       calque.setStyle(
         styleCommune(commune.properties, {
           selectionnee: commune.id === selectionCourante.current,
