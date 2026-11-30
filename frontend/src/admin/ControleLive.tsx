@@ -4,6 +4,7 @@ import { useActionAdmin, useCadeau, useSiteAdmin } from '../api/admin.ts';
 import { messageErreur } from '../api/client.ts';
 import { boutonSecondaire, Confirmer } from '../panels/Confirmer.tsx';
 import { entier, tycoons } from '../panels/fiche-texte.ts';
+import { BoutiqueAdmin } from './BoutiqueAdmin.tsx';
 import { champ, quand } from './Joueurs.tsx';
 import { Evenements, ReglagesPermanents } from './Reglages.tsx';
 import { Section } from './VueEnsemble.tsx';
@@ -29,6 +30,7 @@ export function ControleLive() {
       <Cadeau />
       <ReglagesPermanents />
       <Evenements />
+      <BoutiqueAdmin />
     </div>
   );
 }
