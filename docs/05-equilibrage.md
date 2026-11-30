@@ -273,3 +273,14 @@ Couplés aux saisons (fiche « Événements aléatoires »). Constantes dans `sh
 - **Tirage** : le « hasard » vient du numéro de la semaine. Pas de table ni de tâche planifiée, toujours le même résultat. Prévisible en lisant le code (dépôt public).
 - **Calcul** : le bonus s'ajoute à celui de la saison. Exemple : littoral pendant une canicule, 100 + 50 + 25 = 175 %. Une commune prend la ligne de son profil d'abord. Une grande ville du littoral (Nice, Marseille) gagne donc pendant la canicule. Le jeu n'a pas de coûts d'entretien : la vague de froid les remplace par un petit malus de revenus.
 - **Allumé avec les saisons** (même interrupteur, § 5.12). L'aléa se voit dans les quêtes dès le lundi de sa semaine, et dans le dashboard (vue d'ensemble). Le tirage ne donne aucun aléa avant la canicule de la semaine du 22/02/2027.
+
+## 5.14 Communautés de communes
+
+Un joueur regroupe **4 de ses communes qui se touchent** (`COMMUNES_PAR_COMMUNAUTE`) en une communauté de communes. Choix de l'utilisateur (30/11/2026). Le clan entre joueurs viendra plus tard, avec un autre système.
+
+- **Effet** : les 4 communes prennent **2 places au lieu de 4** (`PLACES_RENDUES_COMMUNAUTE = 2`, `placesOccupees`). On peut acheter tant que places + OPA sortantes < `max_territories` (achat, OPA). Rien d'autre ne change : revenus, bâtiments, OPA sur une commune.
+- **Se toucher** : un seul bloc, de voisine en voisine (`estUnBloc`), d'après `territory_neighbors` (migration 021, contours IGN : au moins 2 sommets de frontière en commun).
+- **Nom** : « Communauté de communes de » + la commune la plus peuplée. Pas de nom libre.
+- **Combien** : sans limite, 4 communes différentes chaque fois ; une commune n'est que dans une communauté.
+- **Dissolution** : sur demande (les communes restent), ou dès qu'une commune change de propriétaire (OPA réussie, vente, rachat pour inactivité, suppression de compte, admin). Le joueur reçoit le message `community_dissolved`. S'il dépasse alors sa limite, il garde tout ; il ne peut juste plus acheter.
+- **Équilibre** : plafond 12 places, donc 24 communes au plus avec 6 communautés (au lieu de 12). Avec 1 seule place par communauté, ce serait 48 communes (revenus × 4) : non retenu.

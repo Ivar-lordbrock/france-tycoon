@@ -102,6 +102,14 @@ describe('centre de notifications', () => {
     const annonce = { ...message, kind: 'announcement' as const, payload: { message: 'Les saisons sont lancées !' } };
     expect(phraseNotification(annonce)).toBe('Annonce de l’équipe Kadastr : Les saisons sont lancées !');
     expect(communeDe(annonce)).toBeNull();
+    const dissoute = {
+      ...message,
+      kind: 'community_dissolved' as const,
+      payload: { name: 'Communauté de communes de Chamonix', territoryName: 'Servoz' },
+    };
+    expect(phraseNotification(dissoute)).toBe(
+      'Communauté de communes de Chamonix est dissoute : Servoz n’est plus à toi.',
+    );
   });
 });
 

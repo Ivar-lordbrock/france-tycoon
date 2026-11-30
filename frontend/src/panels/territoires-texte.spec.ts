@@ -107,6 +107,8 @@ describe('durées et liste « Mes territoires »', () => {
       isCapital: false,
       shieldUntil: maintenant + 3_600,
       buildingSlots: { total: 3, used: 2 },
+      community: null,
+      neighbors: [],
       works: [
         {
           buildingId: 2,

@@ -111,6 +111,8 @@ export function phraseNotification(n: NotificationJeu): string {
         : `Ton signalement « ${n.payload.excerpt} » a été lu, sans suite pour l’instant. Merci !`;
     case 'announcement':
       return `Annonce de l’équipe Kadastr : ${n.payload.message}`;
+    case 'community_dissolved':
+      return `${n.payload.name} est dissoute : ${n.payload.territoryName} n’est plus à toi.`;
   }
 }
 

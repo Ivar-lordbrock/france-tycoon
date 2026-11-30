@@ -287,7 +287,11 @@ describe('GET /api/v1/me/territories', () => {
     const { db, app, alice, action } = await partie();
     const lire = async (cookie?: string) =>
       app.inject({ method: 'GET', url: '/api/v1/me/territories', headers: cookie ? { cookie } : {} });
-    expect(mesTerritoiresSchema.parse((await lire(alice.cookie)).json())).toEqual({ territories: [], max: 4 });
+    expect(mesTerritoiresSchema.parse((await lire(alice.cookie)).json())).toEqual({
+      territories: [],
+      places: 0,
+      max: 4,
+    });
 
     await action('buy', '01001', alice.cookie);
     db.prepare("UPDATE territories SET owner_id = ?, acquired_at = 1, is_capital = 1 WHERE insee_code = '01002'").run(

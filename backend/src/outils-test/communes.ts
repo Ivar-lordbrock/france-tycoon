@@ -68,3 +68,14 @@ export function insererCommunes(db: Base, communes: CommuneDeTest[]): void {
     }
   }).immediate();
 }
+
+/** Déclare des communes limitrophes (`territory_neighbors`, dans les deux sens) par leurs codes INSEE. */
+export function relier(db: Base, paires: Array<[string, string]>): void {
+  const inserer = db.prepare<[string, string]>(`
+    INSERT INTO territory_neighbors (territory_id, neighbor_id)
+    SELECT a.id, b.id FROM territories AS a, territories AS b WHERE a.insee_code = ? AND b.insee_code = ?`);
+  for (const [a, b] of paires) {
+    inserer.run(a, b);
+    inserer.run(b, a);
+  }
+}

@@ -8,6 +8,7 @@ import {
   DELAI_DEPLACEMENT_CAPITALE_S,
   dureeChantier,
   emplacements,
+  estUnBloc,
   FILES_CONSTRUCTION_DEPART,
   facteurTaille,
   gainParMorceaux,
@@ -16,6 +17,7 @@ import {
   type ParametresBatiment,
   PLAFOND_HORS_LIGNE_S,
   partagerCumul,
+  placesOccupees,
   prixVenteEtat,
   RANGS,
   remboursementDemolition,
@@ -323,5 +325,23 @@ describe('achat, vente, limites (5.4)', () => {
 
   it('capitale déplaçable une fois tous les 7 jours', () => {
     expect(DELAI_DEPLACEMENT_CAPITALE_S).toBe(7 * 24 * 3_600);
+  });
+});
+
+describe('communautés de communes (5.14)', () => {
+  const voisins: Record<string, string[]> = { A: ['B'], B: ['A', 'C'], C: ['B', 'D'], D: ['C'], E: [] };
+  const de = (c: string) => voisins[c] ?? [];
+
+  it('un bloc : chaque commune relie les autres, de voisine en voisine', () => {
+    expect(estUnBloc(['D', 'A', 'C', 'B'], de)).toBe(true);
+    expect(estUnBloc(['A', 'B', 'D', 'E'], de)).toBe(false);
+    expect(estUnBloc(['A', 'C'], de)).toBe(false);
+    expect(estUnBloc([], de)).toBe(false);
+  });
+
+  it('4 communes regroupées prennent 2 places', () => {
+    expect(placesOccupees(4, 0)).toBe(4);
+    expect(placesOccupees(4, 1)).toBe(2);
+    expect(placesOccupees(9, 2)).toBe(5);
   });
 });

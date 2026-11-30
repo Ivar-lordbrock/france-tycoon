@@ -34,6 +34,8 @@ interface LigneTerritoire {
   population: number;
   areaKm2: number | null;
   seasonProfile: ProfilSaison | null;
+  communityId: number | null;
+  communityName: string | null;
   lat: number;
   lng: number;
   infraScore: number;
@@ -67,8 +69,10 @@ export function creerLecteurFiche(db: Base) {
       t.region_type AS regionType, t.population, t.area_km2 AS areaKm2, t.season_profile AS seasonProfile, t.center_lat AS lat, t.center_lng AS lng,
       t.infra_score AS infraScore, t.base_value AS baseValue, t.forced_price AS forcedPrice, t.building_slots AS slots, t.owner_id AS ownerId,
       t.fortification_value AS fortification, t.shield_until AS shieldUntil, t.is_capital AS isCapital, t.acquired_price AS acquiredPrice,
-      u.pseudo AS ownerPseudo, u.marker_color AS ownerColor, u.avatar_url AS ownerAvatar
+      u.pseudo AS ownerPseudo, u.marker_color AS ownerColor, u.avatar_url AS ownerAvatar,
+      c.id AS communityId, c.name AS communityName
     FROM territories AS t LEFT JOIN users AS u ON u.id = t.owner_id
+    LEFT JOIN communities AS c ON c.id = t.community_id
     WHERE t.insee_code = ?`);
   const stats = db.prepare<[number], { category: CategorieInfra; source: 'bpe' | 'osm'; count: number }>(
     'SELECT category, source, count FROM territory_stats WHERE territory_id = ?',
@@ -130,6 +134,7 @@ export function creerLecteurFiche(db: Base) {
       population: t.population,
       areaKm2: t.areaKm2,
       seasonProfile: t.seasonProfile,
+      community: t.communityId !== null ? { id: t.communityId, name: t.communityName ?? '' } : null,
       center: { lat: t.lat, lng: t.lng },
       infraScore: t.infraScore,
       equipments: equipementsRetenus(comptes),

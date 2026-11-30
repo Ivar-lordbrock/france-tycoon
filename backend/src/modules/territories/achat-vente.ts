@@ -3,6 +3,7 @@ import {
   BOUCLIER_ACHAT_S,
   type CodeErreur,
   type FicheCommune,
+  PLACES_RENDUES_COMMUNAUTE,
   type Portefeuille,
   prixAchat,
   prixVenteEtat,
@@ -23,7 +24,7 @@ import { wallet } from '../wallet/wallet.ts';
 export interface JoueurAchat {
   cash: number;
   maxTerritories: number;
-  /** Territoires possédés + OPA sortantes en cours (une place réservée chacune). */
+  /** Places prises (territoires, moins 2 par communauté, 5.14) + OPA sortantes en cours (une place réservée chacune). */
   occupes: number;
 }
 
@@ -32,6 +33,7 @@ export function creerLecteurJoueurAchat(db: Base) {
   return db.prepare<[number], JoueurAchat>(`
     SELECT u.cash, u.max_territories AS maxTerritories,
       (SELECT count(*) FROM territories WHERE owner_id = u.id)
+        - ${PLACES_RENDUES_COMMUNAUTE} * (SELECT count(*) FROM communities WHERE owner_id = u.id)
         + (SELECT count(*) FROM takeovers WHERE attacker_id = u.id AND status = 'pending') AS occupes
     FROM users AS u WHERE u.id = ?`);
 }

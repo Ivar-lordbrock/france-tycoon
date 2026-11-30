@@ -61,7 +61,12 @@ export const moiReponseSchema = z.object({
   wallet: z.object({ cash: z.number().int().nonnegative(), gems: z.number().int().nonnegative() }),
   /** Revenu passif total par heure : sol et bâtiments des territoires possédés (5.3). */
   incomePerHour: z.number().int().nonnegative(),
-  territories: z.object({ owned: z.number().int().nonnegative(), max: z.number().int().positive() }),
+  /** `places` : places prises (une par commune, moins 2 par communauté de communes, 5.14) ; on achète si places < max. */
+  territories: z.object({
+    owned: z.number().int().nonnegative(),
+    places: z.number().int().nonnegative(),
+    max: z.number().int().positive(),
+  }),
   /** 0 Entrepreneur … 4 Tycoon (`RANGS`) ; ne redescend jamais (tâche `leaderboard`). */
   rankLevel: z.number().int().nonnegative(),
   buildQueueSlots: z.number().int().positive(),
