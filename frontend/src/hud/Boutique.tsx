@@ -65,7 +65,12 @@ export function Boutique({ id, moi }: { id: string; moi: MoiReponse }) {
                   )}
                   <button
                     type="button"
-                    onClick={() => equiper.mutate({ sku: o.equipped ? null : o.sku, kind: o.kind })}
+                    onClick={() =>
+                      equiper.mutate({
+                        sku: o.equipped ? null : o.sku,
+                        kind: o.kind === 'title' ? 'title' : 'marker_skin',
+                      })
+                    }
                     disabled={equiper.isPending}
                     className={`${petitBouton} border border-encre/15 hover:bg-brume`}
                   >
