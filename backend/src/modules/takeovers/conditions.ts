@@ -7,6 +7,7 @@ import {
   montantsOpa,
   OPA_RECUES_MAX,
   opaSortantesMax,
+  placesOccupees,
   valeurTerritoire,
 } from '@france-tycoon/shared';
 import type { Base } from '../../db/connexion.ts';
@@ -131,10 +132,19 @@ export interface EvaluationOpa {
 export function creerEvaluationOpa(db: Base) {
   const attaquant = db.prepare<
     [number],
-    { cash: number; creeLe: number; rang: number; maxTerritoires: number; possedes: number; opaSortantes: number }
+    {
+      cash: number;
+      creeLe: number;
+      rang: number;
+      maxTerritoires: number;
+      possedes: number;
+      communautes: number;
+      opaSortantes: number;
+    }
   >(`
     SELECT u.cash, u.created_at AS creeLe, u.rank_level AS rang, u.max_territories AS maxTerritoires,
       (SELECT count(*) FROM territories WHERE owner_id = u.id) AS possedes,
+      (SELECT count(*) FROM communities WHERE owner_id = u.id) AS communautes,
       (SELECT count(*) FROM takeovers WHERE attacker_id = u.id AND status = 'pending') AS opaSortantes
     FROM users AS u WHERE u.id = ?`);
   const defenseur = db.prepare<[number], { protectionJusqua: number; opaRecues: number }>(`
@@ -171,7 +181,7 @@ export function creerEvaluationOpa(db: Base) {
         creeLe: a.creeLe,
         rang: a.rang,
         maxTerritoires: a.maxTerritoires,
-        occupes: a.possedes + a.opaSortantes,
+        occupes: placesOccupees(a.possedes, a.communautes) + a.opaSortantes,
         opaSortantes: a.opaSortantes,
         patrimoine: lirePatrimoine(moi),
       },

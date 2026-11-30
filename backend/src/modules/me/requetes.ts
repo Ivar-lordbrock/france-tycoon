@@ -1,4 +1,4 @@
-import type { ChantierFini, MoiReponse, Profil } from '@france-tycoon/shared';
+import { type ChantierFini, type MoiReponse, type Profil, placesOccupees } from '@france-tycoon/shared';
 import type { Base } from '../../db/connexion.ts';
 import { creerLecteurRevenus, revenuDuJoueur } from '../income/revenus.ts';
 import { creerLecteurReglages } from '../reglages/calendrier.ts';
@@ -28,6 +28,7 @@ interface LigneMoi extends LigneProfil {
   buildQueueSlots: number;
   newbieShieldUntil: number;
   unread: number;
+  communities: number;
 }
 
 /** Nombre maximum de chantiers finis dans le résumé au retour. */
@@ -39,7 +40,8 @@ export function creerLecteurMoi(db: Base) {
     SELECT ${COLONNES_PROFIL},
       cash, premium_currency AS gems, max_territories AS maxTerritories, rank_level AS rankLevel, build_queue_slots AS buildQueueSlots,
       newbie_shield_until AS newbieShieldUntil,
-      (SELECT count(*) FROM notifications AS n WHERE n.user_id = u.id AND n.read_at IS NULL) AS unread
+      (SELECT count(*) FROM notifications AS n WHERE n.user_id = u.id AND n.read_at IS NULL) AS unread,
+      (SELECT count(*) FROM communities AS c WHERE c.owner_id = u.id) AS communities
     FROM users AS u WHERE id = ?`);
   const finis = db.prepare<[number, number], { id: number; payload: string }>(`
     SELECT id, payload FROM notifications
@@ -53,12 +55,17 @@ export function creerLecteurMoi(db: Base) {
     const ligne = moi.get(userId);
     if (!ligne) throw new Error(`Joueur inconnu : ${userId}`);
     const territoires = [...lireTerritoires(userId).values()];
-    const { cash, gems, maxTerritories, rankLevel, buildQueueSlots, newbieShieldUntil, unread, ...user } = ligne;
+    const { cash, gems, maxTerritories, rankLevel, buildQueueSlots, newbieShieldUntil, unread, communities, ...user } =
+      ligne;
     return {
       user,
       wallet: { cash, gems },
       incomePerHour: revenuDuJoueur(territoires, maintenant, reglages(maintenant).income),
-      territories: { owned: territoires.length, max: maxTerritories },
+      territories: {
+        owned: territoires.length,
+        places: placesOccupees(territoires.length, communities),
+        max: maxTerritories,
+      },
       rankLevel,
       buildQueueSlots,
       newbieShieldUntil,

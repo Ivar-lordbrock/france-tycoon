@@ -323,6 +323,31 @@ export const TERRITOIRES_DEPART = 4;
 /** Plafond absolu de territoires par joueur (colonne `users.max_territories`). */
 export const TERRITOIRES_MAX = 12;
 
+/**
+ * Communauté de communes (5.14) : `COMMUNES_PAR_COMMUNAUTE` communes d'un joueur qui se touchent, regroupées ;
+ * elle rend `PLACES_RENDUES_COMMUNAUTE` places (4 communes n'en prennent que 2).
+ */
+export const COMMUNES_PAR_COMMUNAUTE = 4;
+export const PLACES_RENDUES_COMMUNAUTE = 2;
+
+/** Places prises par mes communes : une par commune, moins celles que mes communautés rendent. */
+export function placesOccupees(communes: number, communautes: number): number {
+  return communes - PLACES_RENDUES_COMMUNAUTE * communautes;
+}
+
+/** Ces communes forment-elles un seul bloc (chacune relie les autres, de voisine en voisine) ? */
+export function estUnBloc(codes: readonly string[], voisins: (code: string) => readonly string[]): boolean {
+  const reste = new Set(codes);
+  const aVoir = codes.slice(0, 1);
+  for (const c of aVoir) reste.delete(c);
+  for (let c = aVoir.pop(); c !== undefined; c = aVoir.pop()) {
+    for (const v of voisins(c)) {
+      if (reste.delete(v)) aVoir.push(v);
+    }
+  }
+  return codes.length > 0 && reste.size === 0;
+}
+
 /** Files de construction au départ : une seule (une 2ᵉ s'achètera plus tard, avec la boutique). */
 export const FILES_CONSTRUCTION_DEPART = 1;
 

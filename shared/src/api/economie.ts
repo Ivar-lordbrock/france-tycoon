@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { NIVEAU_MAX_BATIMENT } from '../balance.ts';
+import { COMMUNES_PAR_COMMUNAUTE, NIVEAU_MAX_BATIMENT } from '../balance.ts';
 import { ZONE_CODES } from '../zones.ts';
-import { ficheCommuneSchema, inseeParamsSchema } from './territoires.ts';
+import { communauteCourteSchema, ficheCommuneSchema, inseeParamsSchema } from './territoires.ts';
 
 // Routes de l'étape 3 (docs/04-api.md, « Territoires et bâtiments ») : achat, vente, bâtiments, revenus.
 // Contrat écrit avant le code (règle « contrat d'abord », docs/06) : le front peut coder contre ces formats.
@@ -124,13 +124,31 @@ export const monTerritoireSchema = z.object({
   shieldUntil: entier.nullable(),
   buildingSlots: z.object({ total: entier.positive(), used: entier.nonnegative() }),
   works: z.array(chantierSchema),
+  /** Sa communauté de communes (5.14), ou `null`. */
+  community: communauteCourteSchema.nullable(),
+  /** Mes autres communes qui la touchent (code INSEE) : de quoi former un bloc. */
+  neighbors: z.array(z.string()),
 });
 export type MonTerritoire = z.infer<typeof monTerritoireSchema>;
 
 export const mesTerritoiresSchema = z.object({
   territories: z.array(monTerritoireSchema),
+  /** Places prises (`placesOccupees`) sur `max`. */
+  places: entier.nonnegative(),
   max: entier.positive(),
 });
+
+// POST /me/communities — 4 de mes communes qui se touchent ; DELETE /me/communities/:id — la dissoudre
+
+export const creerCommunauteCorpsSchema = z.object({
+  insees: z.array(z.string().length(5)).length(COMMUNES_PAR_COMMUNAUTE),
+});
+export type CreerCommunauteCorps = z.infer<typeof creerCommunauteCorpsSchema>;
+export const communauteReponseSchema = z.object({
+  community: communauteCourteSchema.extend({ members: z.array(z.string()) }),
+});
+export type CommunauteReponse = z.infer<typeof communauteReponseSchema>;
+export const communauteParamsSchema = z.object({ id: z.coerce.number().int().positive() });
 export type MesTerritoires = z.infer<typeof mesTerritoiresSchema>;
 
 // POST /territories/:insee/buy — prix = V0, bouclier 12 h
