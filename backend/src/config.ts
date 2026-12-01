@@ -29,7 +29,7 @@ const schemaConfig = z
     BREVO_API_KEY: z.string().trim().default(''),
     /** Expéditeur des mails : « Nom <adresse> », adresse d'un domaine validé chez Brevo. */
     MAIL_FROM: z.string().trim().default('Kadastr <jeu@kadastr.fr>'),
-    /** Clé secrète Stripe (« sk_test_… » pour essayer, « sk_live_… » pour de vrai). Vide = gemmes en euros fermées. */
+    /** Clé Stripe, restreinte de préférence (« rk_test_… » pour essayer, réservé aux admins ; « rk_live_… » pour de vrai). Vide = gemmes en euros fermées. */
     STRIPE_SECRET_KEY: z.string().trim().default(''),
     /** Secret du webhook Stripe (« whsec_… ») : signe les messages de paiement. Vide = gemmes en euros fermées. */
     STRIPE_WEBHOOK_SECRET: z.string().trim().default(''),

@@ -3,14 +3,20 @@ import { moiReponseSchema } from '@france-tycoon/shared';
 import { describe, expect, it } from 'vitest';
 import { construireApp } from '../../app.ts';
 import { baseDeTest, connecter } from '../../outils-test/base.ts';
-import { creerSessionsStripe, type DemandeSession, signatureStripeValide } from './stripe.ts';
+import {
+  creerSessionsStripe,
+  type DemandeSession,
+  estCleDeTest,
+  signatureStripeValide,
+  VERSION_API_STRIPE,
+} from './stripe.ts';
 
 const SECRET = 'whsec_essai';
 const maintenant = () => Math.floor(Date.now() / 1000);
 const signer = (corps: string, t = maintenant(), secret = SECRET) =>
   `t=${t},v1=${createHmac('sha256', secret).update(`${t}.${corps}`).digest('hex')}`;
 
-async function partie({ ouverte = true, panne = false } = {}) {
+async function partie({ ouverte = true, panne = false, essai = false } = {}) {
   const db = baseDeTest();
   const demandes: DemandeSession[] = [];
   const creerSession = async (d: DemandeSession) => {
@@ -18,8 +24,8 @@ async function partie({ ouverte = true, panne = false } = {}) {
     demandes.push(d);
     return { id: `cs_test_${d.commandeId}`, url: `https://checkout.stripe.com/c/pay/cs_test_${d.commandeId}` };
   };
-  const paiements = ouverte ? { creerSession, secretWebhook: SECRET, origine: 'https://kadastr.fr' } : undefined;
-  const app = construireApp({ db, auth: { devLogin: true }, paiements });
+  const paiements = ouverte ? { creerSession, secretWebhook: SECRET, origine: 'https://kadastr.fr', essai } : undefined;
+  const app = construireApp({ db, auth: { devLogin: true }, paiements, adminEmails: ['chef@dev.invalid'] });
   const alice = await connecter(app, 'Alice');
   const commander = (payload: object) =>
     app.inject({ method: 'POST', url: '/api/v1/payments/checkout', headers: { cookie: alice.cookie }, payload });
@@ -38,7 +44,7 @@ async function partie({ ouverte = true, panne = false } = {}) {
     ).wallet.gems;
   const commande = () =>
     db.prepare('SELECT status, provider_ref, amount_eur_cents, gems_granted FROM payment_orders').get();
-  return { app, demandes, commander, webhook, gemmes, commande };
+  return { app, alice, demandes, commander, webhook, gemmes, commande };
 }
 
 describe('gemmes en euros (Stripe)', () => {
@@ -78,6 +84,26 @@ describe('gemmes en euros (Stripe)', () => {
     expect(commande()).toMatchObject({ status: 'paid' });
     await webhook('checkout.session.completed', paye); // Stripe renvoie parfois le même message
     expect(await gemmes()).toBe(avant + 275);
+  });
+
+  it('clé de test : seuls les admins voient la vente et commandent', async () => {
+    const { app, alice, commander } = await partie({ essai: true });
+    const chef = await connecter(app, 'Chef');
+    const etat = async (cookie?: string) =>
+      (await app.inject({ method: 'GET', url: '/api/v1/payments', headers: cookie ? { cookie } : {} })).json();
+    expect(await etat()).toEqual({ enabled: false });
+    expect(await etat(alice.cookie)).toEqual({ enabled: false });
+    expect((await commander({ pack: 'gemmes_100', waiver: true })).json().error.code).toBe('FEATURE_DISABLED');
+    expect(await etat(chef.cookie)).toEqual({ enabled: true });
+    const achat = await app.inject({
+      method: 'POST',
+      url: '/api/v1/payments/checkout',
+      headers: { cookie: chef.cookie },
+      payload: { pack: 'gemmes_100', waiver: true },
+    });
+    expect(achat.statusCode).toBe(200);
+    expect(['sk_test_a', 'rk_test_a'].map(estCleDeTest)).toEqual([true, true]);
+    expect(['sk_live_a', 'rk_live_a', ''].map(estCleDeTest)).toEqual([false, false, false]);
   });
 
   it('paiement différé, montant inattendu, page expirée, Stripe en panne', async () => {
@@ -131,6 +157,7 @@ describe('gemmes en euros (Stripe)', () => {
     expect(init?.headers).toMatchObject({
       authorization: 'Bearer sk_test_cle',
       'idempotency-key': 'kadastr-commande-7',
+      'stripe-version': VERSION_API_STRIPE,
     });
     const corps = new URLSearchParams(String(init?.body));
     expect(corps.get('line_items[0][price_data][unit_amount]')).toBe('199');
