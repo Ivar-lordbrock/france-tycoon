@@ -92,7 +92,7 @@ export function construireApp({
   app.register(routesSite, { prefix: '/api/v1' });
   app.register(routesTerritoires, { prefix: '/api/v1/territories' });
   app.register(routesJumelages, { prefix: '/api/v1/twinnings' });
-  app.register(routesPaiements, { prefix: '/api/v1/payments', paiements });
+  app.register(routesPaiements, { prefix: '/api/v1/payments', paiements, adminEmails });
   app.register(routesOpa, { prefix: '/api/v1/takeovers' });
   app.register(routesTutoriel, { prefix: '/api/v1/tutorial' });
 

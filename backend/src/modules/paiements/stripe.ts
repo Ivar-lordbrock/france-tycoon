@@ -15,7 +15,13 @@ export interface DemandeSession {
 
 export type CreerSession = (demande: DemandeSession) => Promise<{ id: string; url: string }>;
 
-/** Crée les pages de paiement avec la clé secrète Stripe (`STRIPE_SECRET_KEY`). */
+/** Version de l'API Stripe figée : une mise à jour chez Stripe ne change pas ce que le code envoie et reçoit. */
+export const VERSION_API_STRIPE = '2026-11-18.endive';
+
+/** Clé de test (« sk_test_… » ou « rk_test_… ») : aucun vrai argent, la vente est réservée aux admins. */
+export const estCleDeTest = (cle: string) => /^[rs]k_test_/.test(cle);
+
+/** Crée les pages de paiement avec la clé Stripe (`STRIPE_SECRET_KEY`, de préférence restreinte « rk_… »). */
 export function creerSessionsStripe(cle: string, appel: typeof fetch = fetch): CreerSession {
   return async ({ commandeId, centimes, libelle, origine }) => {
     const corps = new URLSearchParams({
@@ -36,6 +42,7 @@ export function creerSessionsStripe(cle: string, appel: typeof fetch = fetch): C
         authorization: `Bearer ${cle}`,
         'content-type': 'application/x-www-form-urlencoded',
         'idempotency-key': `kadastr-commande-${commandeId}`,
+        'stripe-version': VERSION_API_STRIPE,
       },
       body: corps,
     });

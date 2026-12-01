@@ -168,7 +168,7 @@ Fermée tant qu'aucun objet n'est en vente (`shop_items.is_active = 1`) : la lis
 
 | Méthode | Route | | |
 |---|---|---|---|
-| GET | `/payments` | | → `{ enabled }` : la vente en euros est-elle ouverte ? |
+| GET | `/payments` | | → `{ enabled }` : la vente en euros est-elle ouverte pour moi ? Avec une clé Stripe de test (`sk_test_` / `rk_test_`), seulement pour les admins (`ADMIN_EMAILS` ou grade admin) ; le reste du monde voit `false` et `/checkout` répond `FEATURE_DISABLED` |
 | POST | `/payments/checkout` | 🔒 | `{ pack, waiver: true }` (`pack` : `gemmes_100`, `gemmes_275`, `gemmes_600`, `gemmes_1300` ; `waiver` : la case « je renonce à mon droit de rétractation », obligatoire) → `{ url }`. Écrit une commande `payment_orders` puis crée la page de paiement Stripe (Checkout, en euros) ; le front y envoie le joueur, qui revient sur `/?paiement=ok` ou `/?paiement=annule`. Erreur : `INTERNAL_ERROR` 502 si Stripe ne répond pas (commande `failed`) |
 | POST | `/payments/stripe/webhook` | | Appelé par Stripe, sans `Origin` ni session : corps brut vérifié avec l'en-tête `Stripe-Signature` (HMAC-SHA256, 5 min de tolérance), sinon `VALIDATION_ERROR` 400. `checkout.session.completed` ou `async_payment_succeeded` payé, au bon montant → commande `paid` + gemmes (`gems_purchase`), une seule fois ; `expired` ou `async_payment_failed` → `failed`. → `{ received: true }` |
 

@@ -11,6 +11,8 @@ export interface OptionsPaiements {
   secretWebhook: string;
   /** `APP_ORIGIN` sans « / » final. */
   origine: string;
+  /** Clé de test : la vente n'est ouverte qu'aux admins (sinon tout joueur aurait des gemmes avec la fausse carte). */
+  essai?: boolean;
 }
 
 interface Commande {
@@ -33,7 +35,14 @@ const RATE = new Set(['checkout.session.expired', 'checkout.session.async_paymen
 const fermee = () => new ErreurMetier('FEATURE_DISABLED', 503, 'L’achat de gemmes en euros n’est pas encore ouvert.');
 
 /** Achat de gemmes en euros (docs/04 § Paiements) : une commande `payment_orders`, payée sur la page Stripe. */
-export function creerPaiements(db: Base, options: OptionsPaiements | undefined) {
+export function creerPaiements(db: Base, options: OptionsPaiements | undefined, adminEmails: readonly string[] = []) {
+  const admins = JSON.stringify(adminEmails.map((e) => e.toLowerCase()));
+  const estAdmin = db
+    .prepare<[number, string], number>(`
+      SELECT 1 FROM users AS u WHERE u.id = ?
+        AND (lower(u.email) IN (SELECT value FROM json_each(?))
+          OR EXISTS (SELECT 1 FROM staff_roles WHERE user_id = u.id AND role = 'admin'))`)
+    .pluck();
   const inserer = db
     .prepare<[number, number, number], number>(`
       INSERT INTO payment_orders (user_id, provider, amount_eur_cents, gems_granted)
@@ -49,6 +58,13 @@ export function creerPaiements(db: Base, options: OptionsPaiements | undefined) 
     SELECT id, user_id AS userId, amount_eur_cents AS centimes, gems_granted AS gemmes, status
     FROM payment_orders WHERE provider_ref = ?`);
 
+  /** La vente est-elle ouverte pour ce joueur (`undefined` : pas connecté) ? */
+  function ouvertPour(moi: number | undefined): boolean {
+    if (!options) return false;
+    if (!options.essai) return true;
+    return moi !== undefined && estAdmin.get(moi, admins) !== undefined;
+  }
+
   /** POST /payments/checkout : crée la commande, puis la page de paiement Stripe où envoyer le joueur. */
   async function commander(
     moi: number,
@@ -56,7 +72,7 @@ export function creerPaiements(db: Base, options: OptionsPaiements | undefined) 
     maintenant: number,
     surErreur: (err: unknown) => void,
   ): Promise<CommandeGemmesReponse> {
-    if (!options) throw fermee();
+    if (!options || !ouvertPour(moi)) throw fermee();
     const { centimes, gemmes } = PACKS_GEMMES[pack];
     const id = db.transaction(() => inserer.get(moi, centimes, gemmes) as number).immediate();
     try {
@@ -108,5 +124,5 @@ export function creerPaiements(db: Base, options: OptionsPaiements | undefined) 
     }).immediate();
   }
 
-  return { actif: options !== undefined, commander, recevoir };
+  return { ouvertPour, commander, recevoir };
 }

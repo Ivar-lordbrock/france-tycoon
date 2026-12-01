@@ -6,10 +6,15 @@ import { creerPaiements, type OptionsPaiements } from './paiements.ts';
 const maintenant = () => Math.floor(Date.now() / 1000);
 
 /** Routes /payments (docs/04 § Paiements) : gemmes en euros par Stripe ; fermées sans `paiements`. */
-export const routesPaiements: FastifyPluginAsyncZod<{ paiements?: OptionsPaiements }> = async (app, options) => {
-  const paiements = creerPaiements(app.db, options.paiements);
+export const routesPaiements: FastifyPluginAsyncZod<{
+  paiements?: OptionsPaiements;
+  adminEmails?: readonly string[];
+}> = async (app, options) => {
+  const paiements = creerPaiements(app.db, options.paiements, options.adminEmails);
 
-  app.get('/', { schema: { response: { 200: paiementsEtatSchema } } }, () => ({ enabled: paiements.actif }));
+  app.get('/', { schema: { response: { 200: paiementsEtatSchema } } }, (req) => ({
+    enabled: paiements.ouvertPour(req.joueur?.id),
+  }));
 
   app.post(
     '/checkout',
