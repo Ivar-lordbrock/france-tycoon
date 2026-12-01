@@ -24,6 +24,7 @@ import { clair } from '../map/style.ts';
 import { entier, tycoons } from '../panels/fiche-texte.ts';
 import { BoutonGoogle } from './BoutonGoogle.tsx';
 import { LiensInfos } from './LiensInfos.tsx';
+import { Parrainage } from './Parrainage.tsx';
 
 /** Coin du joueur : connexion, ou ses ressources en haut à droite (cash, revenu, gemmes, encaisser). */
 export function Compte() {
@@ -303,6 +304,7 @@ export function Profil({ moi }: { moi: MoiReponse }) {
           </button>
         </div>
       </form>
+      <Parrainage pseudo={moi.user.pseudo} />
       <SignalerBug />
       <SupprimerCompte pseudo={moi.user.pseudo} />
       <LiensInfos className="border-t border-encre/10 px-3 pt-2" />

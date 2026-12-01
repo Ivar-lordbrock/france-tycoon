@@ -15,6 +15,9 @@ import { duree } from './territoires-texte.ts';
 
 export const gemmes = (n: number) => `${entier(n)} gemme${n > 1 ? 's' : ''}`;
 
+/** Un prix en euros : 199 → « 1,99 € ». */
+export const euros = (centimes: number) => `${(centimes / 100).toFixed(2).replace('.', ',')} €`;
+
 /** Ce que fait l'objet, en une phrase. */
 export function effetObjet(o: Pick<ObjetBoutique, 'kind' | 'durationSeconds'>): string {
   switch (o.kind) {

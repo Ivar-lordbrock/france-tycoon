@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boutonFete, effetObjet, etatObjet, gemmes, noteFete } from './boutique-texte.ts';
+import { boutonFete, effetObjet, etatObjet, euros, gemmes, noteFete } from './boutique-texte.ts';
 import { entier } from './fiche-texte.ts';
 
 describe('textes de la boutique', () => {
@@ -25,6 +25,11 @@ describe('textes de la boutique', () => {
     expect(noteFete('intercommunale', 'CC du Bocage')).toBe(
       '+20 % de revenu sur chaque commune de CC du Bocage pendant 1 j.',
     );
+  });
+
+  it('écrit les prix en euros', () => {
+    expect(euros(199)).toBe('1,99 €');
+    expect(euros(1_999)).toBe('19,99 €');
   });
 
   it('accorde les gemmes', () => {

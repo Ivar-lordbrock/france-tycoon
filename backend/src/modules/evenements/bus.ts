@@ -1,13 +1,14 @@
 import type { EvenementQuete } from '@france-tycoon/shared';
 import type { Base } from '../../db/connexion.ts';
+import { creerParrainage } from '../parrainage/parrainage.ts';
 import { creerAppelsAProjets } from '../projets/projets.ts';
 import { creerQuetes } from '../quests/quetes.ts';
 import { creerTutoriel } from '../tutorial/tutoriel.ts';
 
 // Bus d'événements interne (docs/06, étape 5) : une action du joueur (achat, chantier fini, encaissement,
 // OPA…) prévient ceux qui suivent ces actions, dans la même transaction que l'action elle-même :
-// si l'action est annulée, la progression l'est aussi. Écouteurs : les quêtes du jour, le tutoriel
-// et l'appel à projets de la semaine.
+// si l'action est annulée, la progression l'est aussi. Écouteurs : les quêtes du jour, le tutoriel,
+// l'appel à projets de la semaine et le parrainage (gemmes au 3e achat de commune du filleul).
 
 /** Une action du joueur, telle que la voient les quêtes et le tutoriel. */
 export interface EvenementJeu {
@@ -37,10 +38,14 @@ function ecouteursDe(db: Base): Ecouteur[] {
     const quetes = creerQuetes(db);
     const tutoriel = creerTutoriel(db);
     const projets = creerAppelsAProjets(db);
+    const parrainage = creerParrainage(db);
     liste = [
       (e, maintenant) => quetes.progresser(e, maintenant),
       (e, maintenant) => tutoriel.valider(e, maintenant),
       (e, maintenant) => projets.progresser(e, maintenant),
+      (e, maintenant) => {
+        if (e.type === 'territory_bought') parrainage.recompenser(e.userId, maintenant);
+      },
     ];
     ecouteurs.set(db, liste);
   }

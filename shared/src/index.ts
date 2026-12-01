@@ -9,6 +9,8 @@ export * from './api/erreurs.ts';
 export * from './api/feuille-de-route.ts';
 export * from './api/notifications.ts';
 export * from './api/opa.ts';
+export * from './api/paiements.ts';
+export * from './api/parrainage.ts';
 export * from './api/projets.ts';
 export * from './api/quetes.ts';
 export * from './api/site.ts';
