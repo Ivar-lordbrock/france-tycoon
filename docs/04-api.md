@@ -40,6 +40,7 @@
 | `CAPITAL_COOLDOWN` | 409 | Déplacer sa capitale moins de 7 jours après le dernier déplacement |
 | `PSEUDO_TAKEN` | 409 | Pseudo déjà pris par un autre joueur (majuscules ignorées) |
 | `QUEST_NOT_CLAIMABLE` | 409 | Réclamer une quête pas encore finie ou déjà réclamée ; `details.reason` (`not_completed`, `already_claimed`) |
+| `REFERRAL_INVALID` | 409 | Parrain refusé : j'en ai déjà un, plus de 7 jours après l'inscription, moi-même, mon filleul, ou il a déjà 10 filleuls ([05](05-equilibrage.md) § 5.16) |
 | `COMMUNITY_INVALID` | 409 | Communauté de communes refusée : pas 4 communes différentes, une déjà regroupée, ou pas un seul bloc ([05](05-equilibrage.md) § 5.14) |
 | `VALIDATION_ERROR` | 400 | Corps de requête invalide |
 | `RATE_LIMITED` | 429 | Trop de requêtes (300/min par joueur, 10/min sur `POST /auth/…`, 60/min sur `/events/track`) |
@@ -63,6 +64,8 @@
 | GET | `/me` | 🔒 | → profil, portefeuille, revenu/h (sol + bâtiments), `maxTerritories`, territoires possédés/max, `rankLevel` (rang, 0 Entrepreneur … 4 Tycoon), file de construction, notifications non lues, `finishedWorks` : chantiers finis pas encore vus (résumé au retour, 50 au plus, avec `notificationId` pour les marquer lus) ; état du tutoriel plus tard |
 | PATCH | `/me` | 🔒 | `{ pseudo?, markerColor? }` (pseudo 3 à 24 caractères, couleur `#rrggbb`) → même réponse que `GET /me` ; `PSEUDO_TAKEN` si le pseudo est pris |
 | POST | `/me/collect` | 🔒 | → `{ collected, cash, incomePerHour }` (encaissement explicite, utile pour le tutoriel et les quêtes) ; `collected` vaut 0 si moins d'un ₮ s'est accumulé (la fraction est gardée). Fait avancer « Trésorier » si `collected > 0`, une fois par heure au plus |
+| GET | `/me/referral` | 🔒 | → `{ referrer, chooseUntil, rewarded, referees, rewardedReferees }` : mon parrain (pseudo ou `null`), jusqu'à quand je peux le choisir, mes gemmes de filleul reçues, mes filleuls (tous / ceux qui ont rapporté). Règles : [05](05-equilibrage.md) § 5.16 |
+| POST | `/me/referral` | 🔒 | `{ pseudo }` → même réponse. Mon parrain, une fois, dans les 7 jours après l'inscription. Si j'ai déjà 3 communes, les 50 gemmes sont versées tout de suite ; sinon à mon 3ᵉ achat de commune (bus d'événements, raison `quest_reward`, réf. `referral`, message `gift_received` aux deux). Erreurs : `NOT_FOUND` (pseudo inconnu), `REFERRAL_INVALID` |
 | DELETE | `/me` | 🔒 | → 204 + cookie effacé : supprime le compte (anonymisation RGPD, voir [03](03-base-de-donnees.md#35-exploitation)). Définitif ; l'écran demande de retaper son pseudo |
 
 ### Carte
@@ -158,8 +161,16 @@ Fermée tant qu'aucun objet n'est en vente (`shop_items.is_active = 1`) : la lis
 | POST | `/shop/festival` | 🔒💰 | `{ insee, kind? }` → `{ wallet }`. Fête dans une de mes communes (`territory_festivals`, réf. `territory_festival`). `kind` : `locale` (par défaut : 15 gemmes, +30 %, +45 % en haute saison, 24 h), `longue` (25 gemmes, 48 h), `noel` (20 gemmes, 24 h, semaine d'hiver seulement, +35 %, +50 % en montagne), `intercommunale` (45 gemmes, 24 h, +20 % sur chaque commune de sa communauté : une ligne par commune, le prix noté sur la première). Erreurs : `SHOP_ITEM_UNAVAILABLE` (boutique fermée, Noël hors hiver, commune sans communauté), `TERRITORY_NOT_FOUND`, `FORBIDDEN` (pas à moi), `SHOP_LIMIT_REACHED` (fête en cours, `details.activeUntil`), `INSUFFICIENT_FUNDS` |
 | PUT | `/shop/coat-of-arms` | 🔒💰 | `{ partition, colors: [émail, émail], charge }` → `{ coatOfArms, wallet }`. Mon blason (`users.coat_of_arms`) : 40 gemmes la première fois (boutique ouverte, réf. `user`), puis sans frais. Vu dans `/me` (`coatOfArms`), la fiche (`owner.coatOfArms`), `/leaderboard` et `/players/:pseudo`. Erreurs : `SHOP_ITEM_UNAVAILABLE` (boutique fermée), `INSUFFICIENT_FUNDS` |
 | POST | `/shop/speedup` | 🔒💰 | `{ buildingId }` → `{ wallet }`. Finit tout de suite un de mes chantiers s'il reste **2 h au plus** : 1 gemme par tranche de 10 min commencée (réf. `building`). Erreurs : `SHOP_ITEM_UNAVAILABLE`, `NO_WORKS_IN_PROGRESS`, `SHOP_LIMIT_REACHED` (plus de 2 h, `details.availableAt`), `INSUFFICIENT_FUNDS` |
-| POST | `/payments/checkout` | 🔒 | (plus tard) crée une session Stripe |
-| POST | `/payments/stripe/webhook` | | (plus tard) signé par Stripe ; crédite les gemmes |
+
+### Paiements : gemmes en euros (01/12/2026)
+
+**Fermés** tant que `STRIPE_SECRET_KEY` et `STRIPE_WEBHOOK_SECRET` ne sont pas posés sur le serveur ([10](10-admin.md) § 4 ter) : `enabled: false`, le reste répond `FEATURE_DISABLED` (503). Packs : `PACKS_GEMMES` de balance.ts ([05](05-equilibrage.md) § 5.8). Stripe est appelé sans bibliothèque (`backend/src/modules/paiements/stripe.ts`).
+
+| Méthode | Route | | |
+|---|---|---|---|
+| GET | `/payments` | | → `{ enabled }` : la vente en euros est-elle ouverte pour moi ? Avec une clé Stripe de test (`sk_test_` / `rk_test_`), seulement pour les admins (`ADMIN_EMAILS` ou grade admin) ; le reste du monde voit `false` et `/checkout` répond `FEATURE_DISABLED` |
+| POST | `/payments/checkout` | 🔒 | `{ pack, waiver: true }` (`pack` : `gemmes_100`, `gemmes_275`, `gemmes_600`, `gemmes_1300` ; `waiver` : la case « je renonce à mon droit de rétractation », obligatoire) → `{ url }`. Écrit une commande `payment_orders` puis crée la page de paiement Stripe (Checkout, en euros) ; le front y envoie le joueur, qui revient sur `/?paiement=ok` ou `/?paiement=annule`. Erreur : `INTERNAL_ERROR` 502 si Stripe ne répond pas (commande `failed`) |
+| POST | `/payments/stripe/webhook` | | Appelé par Stripe, sans `Origin` ni session : corps brut vérifié avec l'en-tête `Stripe-Signature` (HMAC-SHA256, 5 min de tolérance), sinon `VALIDATION_ERROR` 400. `checkout.session.completed` ou `async_payment_succeeded` payé, au bon montant → commande `paid` + gemmes (`gems_purchase`), une seule fois ; `expired` ou `async_payment_failed` → `failed`. → `{ received: true }` |
 
 ### Administration
 

@@ -5,6 +5,7 @@ import { fermerBase, ouvrirBase } from './db/connexion.ts';
 import { appliquerMigrations } from './db/migrations.ts';
 import { creerTaches, demarrerTaches } from './jobs/taches.ts';
 import { creerEnvoyeurBrevo } from './modules/mails/envoi.ts';
+import { creerSessionsStripe, estCleDeTest } from './modules/paiements/stripe.ts';
 
 chargerFichierEnv();
 const config = lireConfig();
@@ -19,6 +20,16 @@ const logger =
 
 const db = ouvrirBase(config.cheminBase);
 const enProduction = config.NODE_ENV === 'production';
+// Gemmes en euros : seulement avec les deux clés Stripe (docs/10-admin.md § Paiements).
+const paiements =
+  config.STRIPE_SECRET_KEY && config.STRIPE_WEBHOOK_SECRET
+    ? {
+        creerSession: creerSessionsStripe(config.STRIPE_SECRET_KEY),
+        secretWebhook: config.STRIPE_WEBHOOK_SECRET,
+        origine: config.APP_ORIGIN.replace(/\/$/, ''),
+        essai: estCleDeTest(config.STRIPE_SECRET_KEY),
+      }
+    : undefined;
 const app = construireApp({
   db,
   logger,
@@ -32,7 +43,10 @@ const app = construireApp({
   securite: { origine: config.APP_ORIGIN },
   adminEmails: config.ADMIN_EMAILS,
   secretMails: config.IP_SALT,
+  paiements,
 });
+if (!paiements) app.log.warn('STRIPE_SECRET_KEY ou STRIPE_WEBHOOK_SECRET vide : gemmes en euros fermées');
+if (paiements?.essai) app.log.warn('clé Stripe de test : gemmes en euros réservées aux admins');
 if (config.ADMIN_EMAILS.length === 0) app.log.warn('ADMIN_EMAILS vide : aucun admin d’office pour /admin');
 if (config.AUTH_DEV && !enProduction) {
   app.log.warn('connexion de développement active (AUTH_DEV=true) : pour tester en local, jamais en production');

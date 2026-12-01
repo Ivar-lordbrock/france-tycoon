@@ -14,6 +14,9 @@ import { routesMails } from './modules/mails/routes.ts';
 import { routesCarte } from './modules/map/routes.ts';
 import { routesMoi } from './modules/me/routes.ts';
 import { type OptionsDirect, routesDirect } from './modules/notifications/routes.ts';
+import type { OptionsPaiements } from './modules/paiements/paiements.ts';
+import { routesPaiements } from './modules/paiements/routes.ts';
+import { routesParrainage } from './modules/parrainage/routes.ts';
 import { routesAppelsAProjets } from './modules/projets/routes.ts';
 import { routesQuetes } from './modules/quests/routes.ts';
 import { routesFeuilleDeRoute } from './modules/roadmap/routes.ts';
@@ -44,6 +47,8 @@ export interface OptionsApp {
   dossierSauvegardes?: string;
   /** Secret des liens de désinscription des mails (`IP_SALT`) ; vide par défaut (liens refusés). */
   secretMails?: string;
+  /** Gemmes en euros (Stripe) : absent par défaut, la vente en euros est alors fermée. */
+  paiements?: OptionsPaiements;
 }
 
 /** Construit l'application sans l'écouter : utilisée par `server.ts` et par les tests (`app.inject`). */
@@ -56,6 +61,7 @@ export function construireApp({
   adminEmails,
   dossierSauvegardes,
   secretMails = '',
+  paiements,
 }: OptionsApp) {
   const app = Fastify({ logger, trustProxy: true }).withTypeProvider<ZodTypeProvider>();
   const optionsAuth: OptionsAuth = { googleClientId: null, devLogin: false, cookieSecure: false, ...auth };
@@ -74,6 +80,7 @@ export function construireApp({
   app.register(routesMoi, { prefix: '/api/v1/me' });
   app.register(routesQuetes, { prefix: '/api/v1/me/quests' });
   app.register(routesAppelsAProjets, { prefix: '/api/v1/me/state-project' });
+  app.register(routesParrainage, { prefix: '/api/v1/me/referral' });
   app.register(routesDirect, { prefix: '/api/v1/events', ...direct });
   app.register(routesSuivi, { prefix: '/api/v1/events' });
   app.register(routesMails, { prefix: '/api/v1/mails', secret: secretMails });
@@ -85,6 +92,7 @@ export function construireApp({
   app.register(routesSite, { prefix: '/api/v1' });
   app.register(routesTerritoires, { prefix: '/api/v1/territories' });
   app.register(routesJumelages, { prefix: '/api/v1/twinnings' });
+  app.register(routesPaiements, { prefix: '/api/v1/payments', paiements, adminEmails });
   app.register(routesOpa, { prefix: '/api/v1/takeovers' });
   app.register(routesTutoriel, { prefix: '/api/v1/tutorial' });
 

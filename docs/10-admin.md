@@ -132,6 +132,21 @@ Pour les activer (une fois) :
 
 Sans clé, rien ne part et le jeu marche comme avant.
 
+## 4 ter. Gemmes en euros (Stripe)
+
+La vente de gemmes en euros est **fermée** tant que les deux clés Stripe sont vides. **Ne l'ouvre pas pour de vrai avant le cadre légal** : statut avec SIRET, CGV (conditions générales de vente) sur le site, TVA, mentions légales à jour.
+
+Pour l'essayer (aucun vrai argent) :
+1. Crée ton compte sur stripe.com (toi-même), avec une double authentification par appli ou clé d'accès (pas par SMS). Crée un **bac à sable** (« Sandbox ») et travaille dedans.
+2. « Développeurs » → « Clés API » → « Créer une clé restreinte » : une seule permission, « Checkout Sessions » en **écriture**, tout le reste sur « Aucun ». Elle commence par `rk_test_`. (Une clé secrète `sk_test_…` marche aussi, mais elle peut tout faire sur le compte.)
+3. « Développeurs » → « Webhooks » → « Ajouter une destination » : adresse `https://kadastr.fr/api/v1/payments/stripe/webhook`, version de l'API `2026-11-18.endive` (celle du code, `VERSION_API_STRIPE`), événements `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`. Copie le « secret de signature » (`whsec_…`).
+4. Sur le serveur, dans `/srv/france-tycoon/app/.env`, ajoute `STRIPE_SECRET_KEY=<rk_test_…>` et `STRIPE_WEBHOOK_SECRET=<whsec_…>` (tape-les toi-même, ne les montre à personne), puis redémarre le service.
+5. Le journal dit « clé Stripe de test : gemmes en euros réservées aux admins ». **Avec une clé de test, seuls les admins** voient « Acheter des gemmes » (sinon tout joueur aurait des gemmes avec la fausse carte). Connecté en admin, paye avec la carte de test de Stripe (`4242 4242 4242 4242`, date future, code au choix) : les gemmes arrivent, la commande passe à `paid` dans `payment_orders`.
+
+Pour de vrai : quitte le bac à sable et refais les étapes 2 à 4 en **production** (`rk_live_…`, un nouveau webhook, son `whsec_…`). La vente s'ouvre alors à tous. Un remboursement se fait dans le dashboard Stripe ; retire ensuite les gemmes à la main dans `/admin`.
+
+Tuto complet, statut et règles comprises : `docs/docsobsidian/tuto_stripe.md` (coffre Obsidian, hors Git).
+
 ## 5. Bon à savoir
 
 - **Une alerte n'est pas une preuve.** Ouvre la fiche du joueur avant d'agir. Une alerte classée revient si un fait nouveau arrive (un compte de plus sur la même IP, une OPA de plus).
