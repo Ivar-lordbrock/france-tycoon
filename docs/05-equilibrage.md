@@ -196,6 +196,7 @@ En patrimoine, une OPA réussie coûte `0,5 × V_T` à l'attaquant et rapporte `
 - **Boost de 7 jours (030)** : 150 gemmes, +10 % pendant 7 jours. Un seul boost à la fois (24 h ou 7 jours), plafond `BOOST_MAX_PCT` inchangé.
 - **5 titres de plus (030)** : « Baron du bocage » 20 💎, « Duc des départementales » 30 💎, « Marquis du marché » 30 💎, « Préfet de cœur » 40 💎, « Châtelain des rocades » 40 💎.
 - **Blason du joueur (030)** : `BLASON_PRIX_GEMMES` = 40 gemmes la première fois, puis modifiable sans frais. Un écu : une forme (plein, coupé, parti, tranché, écartelé), deux couleurs, un dessin. Pur style : il s'affiche comme drapeau sur la fiche de mes communes, au classement et sur mon profil.
+- **Gemmes en euros (01/12/2026, phase B, Stripe)** : 4 packs (`PACKS_GEMMES`, prix TTC) : 100 gemmes 1,99 €, 275 gemmes 4,99 €, 600 gemmes 9,99 €, 1 300 gemmes 19,99 €. Les gros packs donnent plus de gemmes par euro. Vente **fermée** tant que les clés Stripe ne sont pas posées sur le serveur ; à n'ouvrir qu'avec le cadre légal prêt (SIRET, CGV, TVA). Les gemmes achetées suivent les mêmes règles : style et confort, jamais la victoire.
 - **Styles de commune (30/11/2026)** : 50 gemmes, pour toujours, un seul porté à la fois. Pur style : le contour de mes communes change pour tous (Tour Eiffel bronze, Phare breton blanc en tirets, Case créole verte en pointillés ; le fond garde ma couleur), le nom écrit sur la carte aussi. Bouclier et OPA gardent leur contour.
 - **Prix et vente à chaud** : les prix de `shop_items` et leur mise en vente se changent dans le dashboard (Live config, section Boutique), sans redéployer. Couper un objet le retire tout de suite ; tout retirer ferme la boutique (fête et accélération comprises).
 
@@ -307,3 +308,11 @@ Une de mes communes avec celle d'un **autre joueur** (jamais deux des miennes). 
 - **Il tient à la commune** : si une des deux communes change de propriétaire (vente à l'État, OPA, inactivité, admin), le jumelage reste et l'autre garde son bonus. Le nouveau propriétaire reçoit un message : il le garde, ou le rompt sur la fiche. Une proposition en attente, elle, est annulée.
 - **Rompre** : chacun des deux propriétaires peut rompre (deux appuis : « Rompre », puis « Oui, rompre ») ; l'autre est prévenu.
 - **À l'écran** : en choisissant ma commune, je vois la distance et le bonus (« À 870 km : +20 % ») ; la fiche dit « Jumelée avec Brest (Bruno), à 870 km : +20 % de revenu ».
+
+## 5.16 Parrainage
+
+Choix de l'utilisateur (01/12/2026). Pas de lien de suivi `?ref=` (refusé le 28/11) : le filleul tape le pseudo de son parrain.
+
+- **Choisir son parrain** : dans son profil, une seule fois, pendant `PARRAINAGE_DELAI_S` = 7 jours après l'inscription. Pas soi-même, pas son propre filleul, pas un compte banni ou effacé.
+- **Récompense** : quand le filleul a `PARRAINAGE_COMMUNES` = 3 communes, `PARRAINAGE_GEMMES` = 50 gemmes pour lui et 50 pour son parrain, une seule fois (vendre puis racheter ne repaie pas). Les deux reçoivent un message.
+- **Plafond** : `PARRAINAGE_MAX_FILLEULS` = 10 filleuls par parrain, soit 500 gemmes au plus. Les gemmes ne donnent que du style et du confort (5.8) : un tricheur à plusieurs comptes ne gagne pas de partie avec.

@@ -151,6 +151,13 @@ test('un joueur signale un bug, l’équipe le règle, et une bannière s’affi
   await joueur.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/, (route) => route.abort());
   await entrer(joueur, 'Rapporteur');
   await joueur.getByRole('button', { name: 'Mon profil (Rapporteur)' }).click();
+  // Parrainage (5.16) : mon pseudo à donner, et un parrain inconnu refusé.
+  const parrainage = joueur.getByRole('region', { name: 'Parrainage' });
+  await expect(parrainage).toContainText('il tape ton pseudo Rapporteur');
+  await parrainage.getByPlaceholder('Son pseudo').fill('Personne');
+  await parrainage.getByRole('button', { name: 'Valider' }).click();
+  await expect(parrainage.getByRole('alert')).toHaveText('Aucun joueur ne s’appelle « Personne ».');
+  await joueur.screenshot({ path: 'test-results/parrainage.png' });
   await joueur.getByRole('button', { name: 'Signaler un bug…' }).click();
   await joueur.getByLabel('Qu’est-ce qui ne marche pas ?').fill('Le bouton Encaisser clignote en essai.');
   await joueur.getByRole('button', { name: 'Envoyer' }).click();

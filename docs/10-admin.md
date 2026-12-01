@@ -132,6 +132,19 @@ Pour les activer (une fois) :
 
 Sans clé, rien ne part et le jeu marche comme avant.
 
+## 4 ter. Gemmes en euros (Stripe)
+
+La vente de gemmes en euros est **fermée** tant que les deux clés Stripe sont vides. **Ne l'ouvre pas pour de vrai avant le cadre légal** : statut avec SIRET, CGV (conditions générales de vente) sur le site, TVA, mentions légales à jour.
+
+Pour l'essayer (mode test, aucun vrai argent) :
+1. Crée ton compte sur stripe.com (toi-même). Reste en **mode test**.
+2. « Développeurs » → « Clés API » : copie la clé secrète de test (`sk_test_…`).
+3. « Développeurs » → « Webhooks » → « Ajouter un endpoint » : adresse `https://kadastr.fr/api/v1/payments/stripe/webhook`, événements `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`. Copie le « secret de signature » (`whsec_…`).
+4. Sur le serveur, dans `/srv/france-tycoon/app/.env`, ajoute `STRIPE_SECRET_KEY=<sk_test_…>` et `STRIPE_WEBHOOK_SECRET=<whsec_…>` (tape-les toi-même, ne les montre à personne), puis redémarre le service.
+5. Le journal ne dit plus « gemmes en euros fermées ». Dans la boutique, « Acheter des gemmes » apparaît. Paye avec la carte de test de Stripe (`4242 4242 4242 4242`, date future, code au choix) : les gemmes arrivent, la commande passe à `paid` dans `payment_orders`.
+
+Pour de vrai : refais les étapes 2 à 4 en **mode production** (`sk_live_…`, un nouveau webhook, son `whsec_…`). Un remboursement se fait dans le dashboard Stripe ; retire ensuite les gemmes à la main dans `/admin`.
+
 ## 5. Bon à savoir
 
 - **Une alerte n'est pas une preuve.** Ouvre la fiche du joueur avant d'agir. Une alerte classée revient si un fait nouveau arrive (un compte de plus sur la même IP, une OPA de plus).

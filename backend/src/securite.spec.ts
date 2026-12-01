@@ -39,6 +39,16 @@ describe('contrôle Origin', () => {
     const reponse = await appSecurisee().inject({ method: 'GET', url: '/api/v1/auth/config' });
     expect(reponse.statusCode).toBe(200);
   });
+
+  it('laisse passer le webhook Stripe sans Origin (il est signé) : fermé ici, donc 503 et pas 403', async () => {
+    const reponse = await appSecurisee().inject({
+      method: 'POST',
+      url: '/api/v1/payments/stripe/webhook',
+      headers: { 'content-type': 'application/json' },
+      payload: '{}',
+    });
+    expect(reponse.json().error.code).toBe('FEATURE_DISABLED');
+  });
 });
 
 describe('limite de débit', () => {

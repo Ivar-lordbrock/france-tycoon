@@ -279,6 +279,25 @@ export function pctFeteSorte(sorte: SorteFete, pctSaisonCommune: number, profil:
 /** Blason du joueur (5.8) : payé une fois, puis modifiable sans frais. */
 export const BLASON_PRIX_GEMMES = 40;
 
+/**
+ * Parrainage (5.16) : le filleul tape le pseudo de son parrain dans ses 7 premiers jours. Quand il a
+ * 3 communes, chacun reçoit 50 gemmes. 10 filleuls au plus par parrain.
+ */
+export const PARRAINAGE_GEMMES = 50;
+export const PARRAINAGE_COMMUNES = 3;
+export const PARRAINAGE_MAX_FILLEULS = 10;
+export const PARRAINAGE_DELAI_S = 7 * 86_400;
+
+/** Packs de gemmes en euros (5.8, phase B, Stripe) : prix TTC en centimes ; les gros packs donnent des gemmes en plus. */
+export const IDS_PACKS_GEMMES = ['gemmes_100', 'gemmes_275', 'gemmes_600', 'gemmes_1300'] as const;
+export type IdPackGemmes = (typeof IDS_PACKS_GEMMES)[number];
+export const PACKS_GEMMES: Record<IdPackGemmes, { centimes: number; gemmes: number }> = {
+  gemmes_100: { centimes: 199, gemmes: 100 },
+  gemmes_275: { centimes: 499, gemmes: 275 },
+  gemmes_600: { centimes: 999, gemmes: 600 },
+  gemmes_1300: { centimes: 1_999, gemmes: 1_300 },
+};
+
 /** On n'accélère que la fin d'un chantier : au plus 2 h restantes, 1 gemme par tranche de 10 min commencée. */
 export const ACCELERATION_MAX_S = 2 * 3_600;
 export const ACCELERATION_PAS_S = 600;

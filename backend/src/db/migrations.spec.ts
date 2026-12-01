@@ -56,8 +56,9 @@ describe('exécuteur de migrations', () => {
       '028_annonce_boutique.sql',
       '029_jumelages.sql',
       '030_boutique_fetes_titres_blason.sql',
+      '031_parrainage.sql',
     ]);
-    expect(versionDuSchema(db)).toBe('030');
+    expect(versionDuSchema(db)).toBe('031');
     expect(db.prepare('SELECT count(*) FROM building_types').pluck().get()).toBe(7);
     const traces = db.prepare('SELECT version, name, length(checksum) AS l FROM schema_migrations').all();
     expect(traces).toEqual([
@@ -91,6 +92,7 @@ describe('exécuteur de migrations', () => {
       { version: '028', name: '028_annonce_boutique.sql', l: 64 },
       { version: '029', name: '029_jumelages.sql', l: 64 },
       { version: '030', name: '030_boutique_fetes_titres_blason.sql', l: 64 },
+      { version: '031', name: '031_parrainage.sql', l: 64 },
     ]);
   });
 

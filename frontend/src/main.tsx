@@ -30,6 +30,17 @@ if (!racine) throw new Error('Élément #racine absent de index.html');
 const chemin = location.pathname.replace(/\/$/, '');
 const Page = chemin === '/roadmap' ? FeuilleDeRoute : chemin === '/admin' ? Admin : App;
 
+// Retour de la page de paiement Stripe : un petit message, l'adresse redevient propre, les gemmes sont relues.
+const paiement = new URLSearchParams(location.search).get('paiement');
+if (paiement) {
+  ajouterToast({
+    texte: paiement === 'ok' ? 'Paiement reçu : tes gemmes arrivent.' : 'Paiement annulé : rien n’a été payé.',
+    ton: 'info',
+  });
+  history.replaceState(null, '', location.pathname);
+  setTimeout(() => client.invalidateQueries({ queryKey: ['moi'] }), 5_000);
+}
+
 createRoot(racine).render(
   <StrictMode>
     <QueryClientProvider client={client}>
