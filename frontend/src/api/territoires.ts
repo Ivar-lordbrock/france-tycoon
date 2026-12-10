@@ -1,5 +1,6 @@
 import type {
   AchatReponse,
+  CapitaleReponse,
   CommunauteReponse,
   MesTerritoires,
   MoiReponse,
@@ -95,5 +96,16 @@ export function useDissoudreCommunaute() {
   return useMutation({
     mutationFn: (id: number) => envoyerJson<undefined>(`/api/v1/me/communities/${id}`, 'DELETE'),
     onSettled: () => apresCommunaute(client),
+  });
+}
+
+/** Faire de ma commune ma capitale : le siège social y part (1er déplacement gratuit, puis 5 gemmes). */
+export function useDeplacerCapitale() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (insee: string) => envoyerJson<CapitaleReponse>('/api/v1/me/capital', 'POST', { insee }),
+    onSuccess: ({ wallet }) =>
+      Promise.all([client.invalidateQueries({ queryKey: ['fiche'] }), apresTransaction(client, wallet)]),
+    onError: (_erreur, insee) => apresRefus(client, insee),
   });
 }

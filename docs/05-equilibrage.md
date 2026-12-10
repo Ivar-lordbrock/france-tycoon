@@ -91,7 +91,7 @@ Règles :
 - Le coût d'un chantier compte dans `invested_cash` dès qu'il est payé ; une annulation le retire.
 - Démolition : rembourse 30 % de `invested_cash`. Pas pendant un chantier (l'annuler d'abord). Le siège social ne se démolit pas.
 - **Siège social et capitale** : sa commune devient la capitale dès le début du chantier ; annuler sa première construction enlève la capitale. Le +1 territoire par niveau compte quand le chantier est fini.
-- **Déplacer la capitale** : le siège (niveau compris) part sur une autre de mes communes, s'il y a 2 emplacements libres et pas d'OPA en cours ; **une fois tous les 7 jours** (`DELAI_DEPLACEMENT_CAPITALE_S`). Construire le siège ne compte pas comme un déplacement. Pas pendant un chantier du siège.
+- **Déplacer la capitale** : le siège (niveau compris) part sur une autre de mes communes, s'il y a 2 emplacements libres et pas d'OPA en cours ; **le premier déplacement est gratuit, les suivants coûtent 5 gemmes** (`PRIX_DEPLACEMENT_CAPITALE_GEMMES`), sans délai entre deux (depuis le 10/12 ; avant : une fois tous les 7 jours). Construire le siège ne compte pas comme un déplacement. Bouton « En faire ma capitale » sur la fiche de mes communes. Pas pendant un chantier du siège.
 - Pas d'accélération payante des chantiers en V1.
 
 ## 5.3 Revenus passifs

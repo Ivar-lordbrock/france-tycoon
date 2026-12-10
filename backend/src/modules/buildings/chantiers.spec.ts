@@ -2,12 +2,12 @@ import {
   annulationReponseSchema,
   capitaleReponseSchema,
   chantierReponseSchema,
-  DELAI_DEPLACEMENT_CAPITALE_S,
   DUREE_CHANTIER_TUTORIEL_S,
   demolitionReponseSchema,
   ficheCommuneSchema,
   fileConstructionSchema,
   moiReponseSchema,
+  PRIX_DEPLACEMENT_CAPITALE_GEMMES,
 } from '@france-tycoon/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { appDeTest, baseDeTest, connecter } from '../../outils-test/base.ts';
@@ -331,9 +331,13 @@ describe('siège social et capitale', () => {
     expect((await p.fiche('01001')).isCapital).toBe(false);
   });
 
-  it('déplacer la capitale : le siège change de commune, une fois tous les 7 jours', async () => {
+  it('déplacer la capitale : le siège change de commune, 1er déplacement gratuit, puis 5 gemmes, sans délai', async () => {
     const p = await partie();
     p.donnerCash(500_000);
+    const gemmes = (n?: number) =>
+      n === undefined
+        ? (p.db.prepare('SELECT premium_currency FROM users WHERE id = ?').pluck().get(p.alice.id) as number)
+        : p.db.prepare('UPDATE users SET premium_currency = ? WHERE id = ?').run(n, p.alice.id);
     const deplacer = (insee: string) => p.requete('POST', '/me/capital', { payload: { insee } });
 
     expect((await deplacer('01001')).json().error.code).toBe('BUILDING_REQUIREMENT'); // pas encore de siège
@@ -341,27 +345,35 @@ describe('siège social et capitale', () => {
     expect((await deplacer('01002')).statusCode).toBe(403);
     expect((await p.requete('POST', '/territories/01002/buy')).statusCode).toBe(200);
     expect((await deplacer('01001')).statusCode).toBe(400); // déjà la capitale
+    expect((await p.fiche('01001')).actions.capitalMoveCost).toBeNull();
+    expect((await p.fiche('01002')).actions.capitalMoveCost).toBe(0);
 
+    gemmes(7);
     const reponse = await deplacer('01002');
 
-    expect(capitaleReponseSchema.parse(reponse.json())).toEqual({
+    expect(capitaleReponseSchema.parse(reponse.json())).toMatchObject({
       capitalInsee: '01002',
-      nextMoveAt: p.maintenant() + DELAI_DEPLACEMENT_CAPITALE_S,
+      gemsSpent: 0,
+      wallet: { gems: 7 },
     });
     expect((await p.fiche('01002')).isCapital).toBe(true);
     expect((await p.fiche('01002')).buildings).toMatchObject([{ id: siege, typeCode: 'siege_social', level: 1 }]);
     expect((await p.fiche('01001')).isCapital).toBe(false);
     expect((await p.fiche('01001')).buildings).toEqual([]);
+    expect((await p.fiche('01001')).actions.capitalMoveCost).toBe(PRIX_DEPLACEMENT_CAPITALE_GEMMES);
 
-    const tropTot = await deplacer('01001');
-    expect(tropTot.statusCode).toBe(409);
-    expect(tropTot.json().error).toMatchObject({
-      code: 'CAPITAL_COOLDOWN',
-      details: { nextMoveAt: p.maintenant() + DELAI_DEPLACEMENT_CAPITALE_S },
-    });
+    // Tout de suite après, sans attendre : 5 gemmes.
+    const retour = await deplacer('01001');
+    expect(retour.statusCode).toBe(200);
+    expect(retour.json()).toMatchObject({ gemsSpent: 5, wallet: { gems: 2 } });
+    expect(gemmes()).toBe(2);
 
-    p.avancer(DELAI_DEPLACEMENT_CAPITALE_S);
-    expect((await deplacer('01001')).statusCode).toBe(200);
+    // Plus assez de gemmes : refusé, rien ne bouge.
+    const fauche = await deplacer('01002');
+    expect(fauche.statusCode).toBe(409);
+    expect(fauche.json().error.code).toBe('INSUFFICIENT_FUNDS');
+    expect((await p.fiche('01001')).isCapital).toBe(true);
+    expect(gemmes()).toBe(2);
   });
 
   it('déplacer la capitale : pas pendant un chantier du siège, pas sans place', async () => {

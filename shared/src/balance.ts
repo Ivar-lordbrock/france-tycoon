@@ -446,8 +446,12 @@ export function estUnBloc(codes: readonly string[], voisins: (code: string) => r
 /** Files de construction au départ : une seule (une 2ᵉ s'achètera plus tard, avec la boutique). */
 export const FILES_CONSTRUCTION_DEPART = 1;
 
-/** On ne peut déplacer sa capitale (le siège social) qu'une fois tous les 7 jours. */
-export const DELAI_DEPLACEMENT_CAPITALE_S = 7 * 24 * 3_600;
+/** Déplacer sa capitale (le siège social) : le premier déplacement est gratuit, les suivants coûtent 5 gemmes. */
+export const PRIX_DEPLACEMENT_CAPITALE_GEMMES = 5;
+
+/** Prix en gemmes du prochain déplacement de capitale (`dejaDeplacee` : `users.capital_moved_at` posé). */
+export const prixDeplacementCapitale = (dejaDeplacee: boolean): number =>
+  dejaDeplacee ? PRIX_DEPLACEMENT_CAPITALE_GEMMES : 0;
 
 /** Rangs selon le patrimoine (5.4) ; `bonusTerritoires` s'ajoute à la limite de territoires. */
 export const RANGS = [

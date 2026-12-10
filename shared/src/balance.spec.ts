@@ -5,7 +5,6 @@ import {
   bonusTerritoiresRang,
   CAPITAL_DEPART,
   coutNiveau,
-  DELAI_DEPLACEMENT_CAPITALE_S,
   distanceKm,
   dureeChantier,
   emplacements,
@@ -17,9 +16,11 @@ import {
   NIVEAU_MAX_BATIMENT,
   type ParametresBatiment,
   PLAFOND_HORS_LIGNE_S,
+  PRIX_DEPLACEMENT_CAPITALE_GEMMES,
   partagerCumul,
   pctJumelage,
   placesOccupees,
+  prixDeplacementCapitale,
   prixVenteEtat,
   RANGS,
   remboursementDemolition,
@@ -325,8 +326,10 @@ describe('achat, vente, limites (5.4)', () => {
     expect([0, 1, 2, 3, 4].map(bonusTerritoiresRang)).toEqual([0, 0, 1, 2, 2]);
   });
 
-  it('capitale déplaçable une fois tous les 7 jours', () => {
-    expect(DELAI_DEPLACEMENT_CAPITALE_S).toBe(7 * 24 * 3_600);
+  it('capitale : premier déplacement gratuit, puis 5 gemmes, sans délai', () => {
+    expect(prixDeplacementCapitale(false)).toBe(0);
+    expect(prixDeplacementCapitale(true)).toBe(PRIX_DEPLACEMENT_CAPITALE_GEMMES);
+    expect(PRIX_DEPLACEMENT_CAPITALE_GEMMES).toBe(5);
   });
 });
 
