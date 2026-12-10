@@ -1,7 +1,8 @@
-import { type CapitaleReponse, DELAI_DEPLACEMENT_CAPITALE_S } from '@france-tycoon/shared';
+import { type CapitaleReponse, prixDeplacementCapitale } from '@france-tycoon/shared';
 import type { Base } from '../../db/connexion.ts';
 import { ErreurMetier } from '../../erreurs.ts';
 import { creerEncaisseur } from '../income/revenus.ts';
+import { wallet } from '../wallet/wallet.ts';
 
 interface LigneSiege {
   id: number;
@@ -12,7 +13,8 @@ interface LigneSiege {
 
 /**
  * POST /me/capital : la capitale est la commune du siège social ; la déplacer, c'est déplacer le siège
- * (avec son niveau et son cash investi) dans une autre de ses communes. Une fois tous les 7 jours.
+ * (avec son niveau et son cash investi) dans une autre de ses communes. Le premier déplacement est gratuit,
+ * les suivants coûtent 5 gemmes (`prixDeplacementCapitale`), sans délai entre deux.
  */
 export function creerDeplacementCapitale(db: Base) {
   const encaisser = creerEncaisseur(db);
@@ -42,6 +44,9 @@ export function creerDeplacementCapitale(db: Base) {
   );
   const capitale = db.prepare<[number, number]>('UPDATE territories SET is_capital = ? WHERE id = ?');
   const noter = db.prepare<[number, number]>('UPDATE users SET capital_moved_at = ? WHERE id = ?');
+  const solde = db.prepare<[number], { cash: number; gems: number }>(
+    'SELECT cash, premium_currency AS gems FROM users WHERE id = ?',
+  );
 
   return function deplacerCapitale(moi: number, insee: string, maintenant: number): CapitaleReponse {
     return db
@@ -59,11 +64,6 @@ export function creerDeplacementCapitale(db: Base) {
           );
         }
         if (s.territoryId === c.id) throw new ErreurMetier('VALIDATION_ERROR', 400, 'C’est déjà ta capitale.');
-        const dernier = dernierDeplacement.get(moi) ?? null;
-        if (dernier !== null && dernier + DELAI_DEPLACEMENT_CAPITALE_S > maintenant) {
-          const nextMoveAt = dernier + DELAI_DEPLACEMENT_CAPITALE_S;
-          throw new ErreurMetier('CAPITAL_COOLDOWN', 409, 'Ta capitale a déjà bougé cette semaine.', { nextMoveAt });
-        }
         if (s.targetLevel !== null) {
           throw new ErreurMetier(
             'WORKS_IN_PROGRESS',
@@ -88,11 +88,22 @@ export function creerDeplacementCapitale(db: Base) {
           );
         }
 
+        // Payé en dernier : un refus plus haut ne coûte rien. Pas assez de gemmes = INSUFFICIENT_FUNDS (409).
+        const prix = prixDeplacementCapitale((dernierDeplacement.get(moi) ?? null) !== null);
+        if (prix > 0) {
+          wallet.apply(db, {
+            userId: moi,
+            currency: 'gems',
+            amount: -prix,
+            reason: 'shop_purchase',
+            ref: { type: 'capital_move', id: c.id },
+          });
+        }
         deplacerSiege.run(c.id, maintenant, s.id);
         capitale.run(0, s.territoryId); // une seule capitale par joueur (index unique) : on enlève d'abord l'ancienne
         capitale.run(1, c.id);
         noter.run(maintenant, moi);
-        return { capitalInsee: insee, nextMoveAt: maintenant + DELAI_DEPLACEMENT_CAPITALE_S };
+        return { capitalInsee: insee, gemsSpent: prix, wallet: solde.get(moi) as { cash: number; gems: number } };
       })
       .immediate();
   };

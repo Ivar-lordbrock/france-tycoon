@@ -199,13 +199,14 @@ export const encaissementReponseSchema = z.object({
 });
 export type EncaissementReponse = z.infer<typeof encaissementReponseSchema>;
 
-// POST /me/capital — une fois tous les 7 jours
+// POST /me/capital — 1er déplacement gratuit, puis 5 gemmes
 
 export const deplacerCapitaleCorpsSchema = inseeParamsSchema;
 
 export const capitaleReponseSchema = z.object({
   capitalInsee: z.string(),
-  /** Prochain déplacement possible (secondes Unix). */
-  nextMoveAt: entier,
+  /** Gemmes payées pour ce déplacement (0 pour le premier). */
+  gemsSpent: entier.nonnegative(),
+  wallet: portefeuilleSchema,
 });
 export type CapitaleReponse = z.infer<typeof capitaleReponseSchema>;

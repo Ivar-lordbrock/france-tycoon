@@ -63,6 +63,7 @@ describe('GET /api/v1/territories/:insee', () => {
       sellReasons: ['UNAUTHENTICATED'],
       canTakeover: false,
       takeoverReasons: ['UNAUTHENTICATED'],
+      capitalMoveCost: null,
     });
   });
 

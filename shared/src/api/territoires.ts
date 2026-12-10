@@ -106,6 +106,8 @@ export const ficheCommuneSchema = z.object({
     sellReasons: raisonsSchema,
     canTakeover: z.boolean(),
     takeoverReasons: raisonsSchema,
+    /** Prix en gemmes pour faire de ma commune ma capitale ; `null` si ce n.est pas possible ici (pas à moi, déjà ma capitale, pas de siège social). */
+    capitalMoveCost: entier.nonnegative().nullable(),
   }),
 });
 export type FicheCommune = z.infer<typeof ficheCommuneSchema>;

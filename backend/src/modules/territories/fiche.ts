@@ -9,6 +9,7 @@ import {
   lireBlason,
   type ProfilSaison,
   prixAchat,
+  prixDeplacementCapitale,
   prixVenteEtat,
   valeurRevente,
   valeurTerritoire,
@@ -115,6 +116,11 @@ export function creerLecteurFiche(db: Base) {
     WHERE j.status IN ('proposed', 'active') AND @id IN (j.territory_a, j.territory_b)
     ORDER BY j.id DESC LIMIT 1`);
   const joueur = creerLecteurJoueurAchat(db);
+  // Faire de ma commune ma capitale : il faut déjà une capitale (le siège social) ; le prix dépend des déplacements passés.
+  const capitaleDe = db.prepare<[number], { movedAt: number | null; aCapitale: number }>(`
+    SELECT capital_moved_at AS movedAt,
+      EXISTS (SELECT 1 FROM territories WHERE owner_id = u.id AND is_capital = 1) AS aCapitale
+    FROM users AS u WHERE u.id = ?`);
   const evaluerOpa = creerEvaluationOpa(db);
   const reglages = creerLecteurReglages(db);
 
@@ -153,6 +159,8 @@ export function creerLecteurFiche(db: Base) {
     // OPA : mêmes règles que le devis et le lancement (`takeovers/conditions.ts`).
     const takeoverReasons: CodeErreur[] =
       moi === null ? ['UNAUTHENTICATED'] : codesRefus(evaluerOpa(moi, { ...t, investi }, maintenant).refus);
+    const cap = moi !== null && t.ownerId === moi && t.isCapital !== 1 ? capitaleDe.get(moi) : undefined;
+    const capitalMoveCost = cap?.aCapitale ? prixDeplacementCapitale(cap.movedAt !== null) : null;
 
     return {
       insee: t.insee,
@@ -230,6 +238,7 @@ export function creerLecteurFiche(db: Base) {
         sellReasons,
         canTakeover: takeoverReasons.length === 0,
         takeoverReasons,
+        capitalMoveCost,
       },
     };
   };
