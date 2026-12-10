@@ -3,16 +3,18 @@ import { useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useCashEnDirect } from '../api/batiments.ts';
 import { messageErreur, nouvelleCle } from '../api/client.ts';
-import { useAcheter, useVendre } from '../api/territoires.ts';
+import { useAcheter, useDeplacerCapitale, useVendre } from '../api/territoires.ts';
 import { useCarte } from '../etat/carte.ts';
 import { Piece } from '../hud/Icone.tsx';
+import { gemmes } from './boutique-texte.ts';
 import { boutonSecondaire, Confirmer } from './Confirmer.tsx';
 import { FeteLocale } from './FeteLocale.tsx';
 import { tycoons } from './fiche-texte.ts';
 import { BoutonPartager } from './Partager.tsx';
 import { apercuAchat, apercuVente, duree, estAMoi, pertesVente, raisonVente } from './territoires-texte.ts';
 
-type Confirmation = { action: 'achat' | 'vente'; cle: string } | null;
+type Action = 'achat' | 'vente' | 'capitale';
+type Confirmation = { action: Action; cle: string } | null;
 
 /**
  * Acheter une commune libre, ou vendre la sienne à l'État, avec une étape de confirmation et un aperçu.
@@ -29,6 +31,7 @@ export function ActionsFiche({
 }) {
   const acheter = useAcheter();
   const vendre = useVendre();
+  const capitale = useDeplacerCapitale();
   const definirOnglet = useCarte((etat) => etat.definirOnglet);
   const [confirmation, setConfirmation] = useState<Confirmation>(null);
   const [fait, setFait] = useState<string | null>(null);
@@ -39,11 +42,12 @@ export function ActionsFiche({
     if (fait) message.current?.scrollIntoView({ block: 'nearest' });
   }, [fait]);
   const apercu = apercuAchat(fiche, moi ?? MOI_VIDE);
-  const erreur = acheter.error ?? vendre.error;
+  const erreur = acheter.error ?? vendre.error ?? capitale.error;
 
-  const ouvrir = (action: 'achat' | 'vente') => {
+  const ouvrir = (action: Action) => {
     acheter.reset();
     vendre.reset();
+    capitale.reset();
     setFait(null);
     setConfirmation({ action, cle: nouvelleCle() });
   };
@@ -74,6 +78,15 @@ export function ActionsFiche({
         },
       },
     );
+
+  const confirmerCapitale = () =>
+    capitale.mutate(fiche.insee, {
+      onSuccess: ({ gemsSpent }) => {
+        fermer();
+        const paye = gemsSpent > 0 ? ` (${gemmes(gemsSpent)} payées)` : '';
+        setFait(`${fiche.name} est ta nouvelle capitale : personne ne peut la prendre par OPA.${paye}`);
+      },
+    });
 
   let contenu: ReactNode = null;
 
@@ -134,7 +147,30 @@ export function ActionsFiche({
   } else if (estAMoi(fiche)) {
     const vente = apercuVente(fiche);
     const raisons = fiche.actions.sellReasons.map(raisonVente).filter((t): t is string => t !== null);
-    if (fiche.actions.canSell && confirmation?.action === 'vente') {
+    const prixCapitale = fiche.actions.capitalMoveCost;
+    const gemmesDispo = moi?.wallet.gems ?? 0;
+    if (prixCapitale !== null && confirmation?.action === 'capitale') {
+      const manque = Math.max(0, prixCapitale - gemmesDispo);
+      contenu = (
+        <Confirmer
+          titre={`Faire de ${fiche.name} ta capitale ?`}
+          lignes={[
+            ['Prix', prixCapitale === 0 ? 'Gratuit (1er déplacement)' : gemmes(prixCapitale)],
+            ['Il te restera', gemmes(Math.max(0, gemmesDispo - prixCapitale))],
+          ]}
+          note={`Ton siège social part ici, avec son niveau. Ton ancienne capitale redevient une commune normale : elle pourra être visée par une OPA.${
+            manque > 0 ? ` Il te manque ${gemmes(manque)}.` : ''
+          }`}
+          annuler="Annuler"
+          valider={capitale.isPending ? 'Déplacement…' : 'Déplacer'}
+          focusSur="annuler"
+          occupe={capitale.isPending}
+          erreur={capitale.isError ? messageErreur(capitale.error) : null}
+          onAnnuler={fermer}
+          onValider={confirmerCapitale}
+        />
+      );
+    } else if (fiche.actions.canSell && confirmation?.action === 'vente') {
       const { cle } = confirmation;
       contenu = (
         <Confirmer
@@ -163,7 +199,17 @@ export function ActionsFiche({
             Construire ici
           </button>
           <BoutonPartager nom={fiche.name} />
-          <FeteLocale fiche={fiche} gemmesDispo={moi?.wallet.gems ?? 0} />
+          <FeteLocale fiche={fiche} gemmesDispo={gemmesDispo} />
+          {prixCapitale !== null && (
+            <button
+              ref={declencheur}
+              type="button"
+              onClick={() => ouvrir('capitale')}
+              className={`${boutonSecondaire} w-full`}
+            >
+              En faire ma capitale · {prixCapitale === 0 ? 'gratuit' : gemmes(prixCapitale)}
+            </button>
+          )}
           {fiche.actions.canSell ? (
             <button
               ref={declencheur}
